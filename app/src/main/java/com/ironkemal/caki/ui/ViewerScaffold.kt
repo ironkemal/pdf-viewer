@@ -23,6 +23,8 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.SaveAs
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -153,6 +155,15 @@ fun ViewerScaffold(
                             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                                 val close = { menu = false }
                                 extraMenu(close)
+                                val starKey = com.ironkemal.caki.Favorites.keyOf(doc)
+                                val starred = starKey in com.ironkemal.caki.Favorites.keys.value
+                                MenuItem(
+                                    if (starred) "Yıldızı kaldır" else "Yıldızla",
+                                    if (starred) Icons.Default.Star else Icons.Default.StarBorder,
+                                ) {
+                                    close()
+                                    com.ironkemal.caki.Favorites.toggle(ctx, starKey)
+                                }
                                 MenuItem("Yeniden adlandır", Icons.Default.DriveFileRenameOutline) {
                                     close(); renaming = true
                                 }
@@ -163,7 +174,7 @@ fun ViewerScaffold(
                                     close()
                                     controller.run("Kaydedilemedi") {
                                         val saved = FileOps.saveToDownloads(ctx, doc.name, doc.mime, source())
-                                        toast(ctx, "İndirilenler/Çakı klasörüne kaydedildi: ${saved.name}")
+                                        toast(ctx, "İndirilenler/${com.ironkemal.caki.AppInfo.DOWNLOAD_DIR} klasörüne kaydedildi: ${saved.name}")
                                     }
                                 }
                                 MenuItem("Başka uygulamayla aç", Icons.AutoMirrored.Filled.OpenInNew) {

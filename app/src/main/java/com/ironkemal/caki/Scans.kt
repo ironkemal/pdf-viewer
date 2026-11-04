@@ -17,7 +17,9 @@ import java.util.Locale
 
 /** Taranan belgelerin kaydı. */
 object Scans {
-    const val FOLDER = "Çakı Taramalar"
+    const val FOLDER = "Infinity File Taramalar"
+    /** Önceki sürümlerin tarama klasörü (Taramalar listesinde görünmeye devam etsin) */
+    const val LEGACY_FOLDER = "Çakı Taramalar"
 
     fun defaultName(): String =
         "Tarama " + SimpleDateFormat("yyyy-MM-dd HH.mm", Locale("tr")).format(Date())

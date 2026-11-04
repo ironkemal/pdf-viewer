@@ -1,8 +1,14 @@
-# Çakı — Android dosya açıcı
+# Infinity File (eski adı: Çakı) — Android dosya açıcı
 
 Kişisel kullanım için reklamsız "İsviçre çakısı" dosya uygulaması: PDF (form doldurma, metin kutusu,
 elle çizim/imza, resim ekleme), Word (docx), Excel/CSV, metin, resim (kırp/çiz/yazı/döndür/PDF'e çevir),
 video/ses, ZIP. Her dosyada: paylaş, yazdır, yeniden adlandır, sil, kopyasını kaydet, başka uygulamayla aç.
+
+- Görünen ad `AppInfo.NAME` ("Infinity File"); paket adı `com.ironkemal.caki` güncellemeler bozulmasın diye değişmedi.
+  Simge: `res/drawable/ic_launcher_{bg,fg,mono}.xml` (mor-mavi degrade, belge + turuncu sonsuzluk işareti).
+- Yıldızlar: `Favorites.kt` (SharedPreferences, anahtar = dosya yolu ya da content:// adresi); listelerde
+  yıldızlılar en üstte, "★ Yıldızlı" kategorisi.
+- Marka/reklam alanı kullanıcı tarafından başka oturumda eklenecek.
 
 ## Yapı
 - `app/src/main/java/com/ironkemal/caki/` — Kotlin + Jetpack Compose
@@ -29,7 +35,7 @@ video/ses, ZIP. Her dosyada: paylaş, yazdır, yeniden adlandır, sil, kopyasın
 ## Ortam notları
 - Android SDK bu bulut ortamında YOK; `dl.google.com` engelli (maven.google.com oraya yönleniyor).
   Gradle derlemesi burada çalışmaz → APK GitHub Actions'ta (`.github/workflows/android.yml`) derlenir;
-  her derleme `apk-son` etiketli ön sürüme `Caki.apk` olarak yüklenir.
+  her derleme `apk-son` etiketli ön sürüme `InfinityFile.apk` olarak yüklenir.
 - Kotlin derleme hataları ancak CI logundan görülür: `mcp__github__actions_list` + `get_job_logs (failed_only)`.
 - JS tarafı burada test edilebilir: Playwright ile `https://appassets.androidplatform.net/**` isteklerini
   `page.route` ile `app/src/main/assets`'ten sunup `viewer.html?file=/doc/x/a.pdf` açılır; `window.CakiAndroid`

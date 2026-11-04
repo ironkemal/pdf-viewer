@@ -19,7 +19,7 @@ object Printing {
     private fun manager(activity: Activity) =
         activity.getSystemService(Activity.PRINT_SERVICE) as PrintManager
 
-    private fun jobName(name: String) = "Çakı - $name"
+    private fun jobName(name: String) = "${AppInfo.NAME} - $name"
 
     /** Hazır bir PDF dosyasını sistem yazdırma ekranına gönderir. */
     fun printPdf(activity: Activity, file: File, name: String) {

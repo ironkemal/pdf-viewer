@@ -197,7 +197,7 @@ fun PdfViewer(doc: Doc, onBack: () -> Unit, onDocChanged: (Doc) -> Unit, onDelet
         }
         val saved = FileOps.saveToDownloads(ctx, doc.name, "application/pdf", f)
         webView?.evaluateJavascript("caki.markSaved()", null)
-        toast(ctx, "Özgün dosyaya yazılamadı; İndirilenler/Çakı klasörüne kaydedildi: ${saved.name}")
+        toast(ctx, "Özgün dosyaya yazılamadı; İndirilenler/${com.ironkemal.caki.AppInfo.DOWNLOAD_DIR} klasörüne kaydedildi: ${saved.name}")
         return true
     }
 

@@ -16,10 +16,11 @@ data class FileEntry(val file: File, val name: String, val size: Long, val modif
     fun toDoc() = Doc(Uri.fromFile(file), file, name, Doc.mimeForName(name), size, modified)
 }
 
-enum class Category(val label: String, val exts: List<String>, val pathContains: String? = null) {
+enum class Category(val label: String, val exts: List<String>, val pathContains: List<String> = emptyList()) {
+    STARRED("★ Yıldızlı", emptyList()),
     DOCS("Belgeler", listOf("pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "odt", "ods", "odp", "txt", "csv", "rtf")),
     PDF("PDF", listOf("pdf")),
-    SCANS("Taramalar", listOf("pdf"), Scans.FOLDER),
+    SCANS("Taramalar", listOf("pdf"), listOf(Scans.FOLDER, Scans.LEGACY_FOLDER)),
     WORD("Word", listOf("doc", "docx", "odt", "rtf")),
     EXCEL("Excel", listOf("xls", "xlsx", "ods", "csv")),
     SLIDES("Sunum", listOf("ppt", "pptx", "odp")),
@@ -53,9 +54,9 @@ object FileQueries {
             parts += category.exts.joinToString(" OR ", "(", ")") { "$DATA LIKE ?" }
             args += category.exts.map { "%.$it" }
         }
-        category.pathContains?.let {
-            parts += "$DATA LIKE ?"
-            args += "%/$it/%"
+        if (category.pathContains.isNotEmpty()) {
+            parts += category.pathContains.joinToString(" OR ", "(", ")") { "$DATA LIKE ?" }
+            args += category.pathContains.map { "%/$it/%" }
         }
         val q = query.trim()
         if (q.isNotEmpty()) {
@@ -101,8 +102,21 @@ object FileQueries {
         return out.filter { it.file.exists() }
     }
 
+    /** Yıldızlı dosyalar (yalnızca hâlâ var olan, yolu bilinen dosyalar). */
+    fun starred(context: Context, query: String = ""): List<FileEntry> {
+        com.ironkemal.caki.Favorites.load(context)
+        val q = query.trim().lowercase(tr)
+        return com.ironkemal.caki.Favorites.keys.value
+            .filter { it.startsWith("/") }
+            .map { File(it) }
+            .filter { it.isFile && (q.isEmpty() || it.name.lowercase(tr).contains(q)) }
+            .map { FileEntry(it, it.name, it.length(), it.lastModified(), false) }
+            .sortedByDescending { it.modified }
+    }
+
     /** Her kategorideki dosya sayısı (çipler üzerinde gösterilir). */
     fun counts(context: Context): Map<Category, Int> = Category.entries.associateWith { cat ->
+        if (cat == Category.STARRED) return@associateWith starred(context).size
         try {
             val (selection, args) = selectionFor(cat, "")
             context.contentResolver.query(
@@ -128,3 +142,7 @@ object FileQueries {
             .sortedWith(compareBy<FileEntry> { !it.isDir }.thenComparator { a, b -> collator.compare(a.name, b.name) })
     }
 }
+
+/** Yıldızlılar en üstte; kendi içlerinde mevcut sıra korunur. */
+fun List<FileEntry>.starredFirst(keys: Set<String>): List<FileEntry> =
+    if (keys.isEmpty()) this else sortedBy { if (it.file.absolutePath in keys) 0 else 1 }

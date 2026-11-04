@@ -302,7 +302,7 @@ fun ImageViewer(doc: Doc, onBack: () -> Unit, onDocChanged: (Doc) -> Unit, onDel
                     val b = bitmap ?: return@run
                     val pdf = withContext(Dispatchers.IO) { ImageIO.toPdf(ctx, b, doc.name) }
                     val saved = FileOps.saveToDownloads(ctx, pdf.name, "application/pdf", pdf)
-                    toast(ctx, "PDF İndirilenler/Çakı klasörüne kaydedildi")
+                    toast(ctx, "PDF İndirilenler/${com.ironkemal.caki.AppInfo.DOWNLOAD_DIR} klasörüne kaydedildi")
                     ctx.startActivity(ViewerActivity.intentForDoc(ctx, saved))
                 }
             }
@@ -556,7 +556,7 @@ fun ImageViewer(doc: Doc, onBack: () -> Unit, onDocChanged: (Doc) -> Unit, onDel
                     askSave = false
                     controller.run("Kaydedilemedi") {
                         val saved = saveCopyImpl()
-                        toast(ctx, "İndirilenler/Çakı klasörüne kaydedildi: ${saved.name}")
+                        toast(ctx, "İndirilenler/${com.ironkemal.caki.AppInfo.DOWNLOAD_DIR} klasörüne kaydedildi: ${saved.name}")
                     }
                 }) { Text("Kopya olarak") }
             },

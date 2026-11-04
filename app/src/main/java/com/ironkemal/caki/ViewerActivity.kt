@@ -66,6 +66,7 @@ class ViewerActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        Favorites.load(this)
         load(intent)
         setContent { CakiTheme { Content() } }
     }

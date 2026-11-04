@@ -78,7 +78,7 @@ jobs:
         run: ./gradlew --no-daemon assembleRelease
 
       - name: APK adını düzenle
-        run: cp app/build/outputs/apk/release/app-release.apk Caki.apk
+        run: cp app/build/outputs/apk/release/app-release.apk InfinityFile.apk
 
       # Görüntüleyicilerin çalışması için şart olan dosyalar APK'da mı? (bir kez .gitignore yüzünden eksik kaldı)
       - name: APK içeriğini doğrula
@@ -89,14 +89,14 @@ jobs:
                    assets/pdfjs/web/caki-worker.mjs assets/pdfjs/web/caki/pdf-lib.min.js \
                    assets/pdfjs/web/caki/LiberationSans-Regular.ttf assets/pdfjs/web/locale/tr/viewer.ftl \
                    assets/viewers/doc.html assets/viewers/mammoth.browser.min.js assets/viewers/xlsx.full.min.js; do
-            if ! unzip -l Caki.apk "$f" > /dev/null 2>&1; then echo "EKSİK: $f"; missing=1; fi
+            if ! unzip -l InfinityFile.apk "$f" > /dev/null 2>&1; then echo "EKSİK: $f"; missing=1; fi
           done
           exit $missing
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Caki-apk
-          path: Caki.apk
+          name: InfinityFile-apk
+          path: InfinityFile.apk
 
       # Telefondan kolay indirmek için: her başarılı derleme "Çakı (son sürüm)" yayınını günceller.
       - name: Yayını güncelle
@@ -105,8 +105,8 @@ jobs:
         run: |
           TAG="apk-son"
           gh release delete "$TAG" --yes --cleanup-tag || true
-          gh release create "$TAG" Caki.apk \
+          gh release create "$TAG" InfinityFile.apk \
             --target "$GITHUB_SHA" \
             --prerelease \
-            --title "Çakı (son sürüm) — ${GITHUB_REF_NAME} #${GITHUB_RUN_NUMBER}" \
+            --title "Infinity File (son sürüm) — ${GITHUB_REF_NAME} #${GITHUB_RUN_NUMBER}" \
             --notes "Dal: ${GITHUB_REF_NAME}, commit: ${GITHUB_SHA}. Telefona indirip kurun (bilinmeyen kaynaklara izin vermeniz gerekebilir)."

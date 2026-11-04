@@ -22,8 +22,8 @@ fun CakiTheme(content: @Composable () -> Unit) {
     val ctx = LocalContext.current
     val scheme = when {
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
-        dark -> darkColorScheme(primary = Color(0xFFA9C7FF))
-        else -> lightColorScheme(primary = Color(0xFF2B4C7E), secondary = Color(0xFFF2A33A))
+        dark -> darkColorScheme(primary = Color(0xFFB4BFFF), secondary = Color(0xFFFFB74D))
+        else -> lightColorScheme(primary = Color(0xFF3D4FD6), secondary = Color(0xFFFF8F00))
     }
     MaterialTheme(colorScheme = scheme, content = content)
 }

@@ -65,6 +65,7 @@ object FileOps {
             scan(context, src, dst)
             val renamed = Doc.fromFile(dst)
             Recents.replace(context, doc.uri, renamed)
+            Favorites.move(context, Favorites.keyOf(doc), Favorites.keyOf(renamed))
             return@withContext renamed
         }
         if (DocumentsContract.isDocumentUri(context, doc.uri)) {
@@ -72,6 +73,7 @@ object FileOps {
                 ?: throw IllegalStateException("Yeniden adlandırılamadı")
             val renamed = Doc.resolve(context, newUri)
             Recents.replace(context, doc.uri, renamed)
+            Favorites.move(context, Favorites.keyOf(doc), Favorites.keyOf(renamed))
             return@withContext renamed
         }
         throw IllegalStateException(
@@ -92,6 +94,7 @@ object FileOps {
             throw IllegalStateException("Bu dosya başka bir uygulamaya ait; silinemiyor.")
         }
         Recents.remove(context, doc.uri)
+        Favorites.remove(context, Favorites.keyOf(doc))
     }
 
     private fun scan(context: Context, vararg files: File) {
@@ -199,7 +202,7 @@ object FileOps {
     }
 
     /** "İndirilenler/Çakı" klasörüne kaydeder (izin gerektirmez). Kaydedilen belgeyi döndürür. */
-    suspend fun saveToDownloads(context: Context, name: String, mime: String?, data: File, subDir: String = "Çakı"): Doc =
+    suspend fun saveToDownloads(context: Context, name: String, mime: String?, data: File, subDir: String = AppInfo.DOWNLOAD_DIR): Doc =
         withContext(Dispatchers.IO) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 val values = ContentValues().apply {

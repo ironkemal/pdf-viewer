@@ -28,6 +28,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.StarBorder
+import androidx.compose.ui.graphics.Color
+import com.ironkemal.caki.Favorites
 import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.Sort
 import androidx.compose.material.icons.filled.Folder
@@ -88,6 +92,7 @@ import java.io.File
 fun HomeScreen() {
     val ctx = LocalContext.current
     var hasAccess by remember { mutableStateOf(Storage.hasAllFilesAccess(ctx)) }
+    remember { Favorites.load(ctx) }
     // 0 = Belgeler, 1 = Son açılanlar, 2 = Klasörler
     var tab by rememberSaveable { mutableIntStateOf(if (hasAccess) 0 else 1) }
     var refresh by remember { mutableIntStateOf(0) }
@@ -125,7 +130,7 @@ fun HomeScreen() {
         topBar = {
             Column {
                 TopAppBar(
-                    title = { Text("Çakı") },
+                    title = { Text(com.ironkemal.caki.AppInfo.NAME) },
                     actions = {
                         IconButton(onClick = { picker.launch(arrayOf("*/*")) }) {
                             Icon(Icons.Default.FolderOpen, "Dosya aç")
@@ -220,8 +225,12 @@ private fun FileRow(
     kind: FileKind?,
     onClick: () -> Unit,
     menu: (@Composable androidx.compose.foundation.layout.ColumnScope.(close: () -> Unit) -> Unit)?,
+    /** Yıldız anahtarı (dosya yolu ya da adres); null ise yıldız düğmesi gösterilmez. */
+    starKey: String? = null,
 ) {
+    val ctx = LocalContext.current
     var open by remember { mutableStateOf(false) }
+    val starred = starKey != null && starKey in Favorites.keys.value
     ListItem(
         headlineContent = { Text(name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         supportingContent = { Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis) },
@@ -229,13 +238,24 @@ private fun FileRow(
             if (kind == null) Icon(Icons.Default.Folder, null, tint = MaterialTheme.colorScheme.primary)
             else Icon(iconFor(kind), null, tint = colorFor(kind))
         },
-        trailingContent = if (menu == null) null else {
+        trailingContent = if (menu == null && starKey == null) null else {
             {
-                Box {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                if (starKey != null) {
+                    IconButton(onClick = { Favorites.toggle(ctx, starKey) }) {
+                        Icon(
+                            if (starred) Icons.Filled.Star else Icons.Outlined.StarBorder,
+                            if (starred) "Yıldızı kaldır" else "Yıldızla",
+                            tint = if (starred) Color(0xFFF2A33A) else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                if (menu != null) Box {
                     IconButton(onClick = { open = true }) { Icon(Icons.Default.MoreVert, "İşlemler") }
                     DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                         menu { open = false }
                     }
+                }
                 }
             }
         },
@@ -261,7 +281,7 @@ private fun RecentsTab(refresh: Int, actions: FileActions, onChanged: () -> Unit
     if (items.isEmpty()) {
         EmptyMessage(
             "Henüz açılmış dosya yok.\n\nWhatsApp, e-posta ya da dosya yöneticisinden bir dosyaya dokunup " +
-                "\"Çakı\" ile açabilir veya üstteki klasör simgesiyle dosya seçebilirsiniz."
+                "\"${com.ironkemal.caki.AppInfo.NAME}\" ile açabilir veya üstteki klasör simgesiyle dosya seçebilirsiniz."
         )
         return
     }
@@ -272,9 +292,13 @@ private fun RecentsTab(refresh: Int, actions: FileActions, onChanged: () -> Unit
         else Doc(Uri.parse(item.uri), null, item.name, item.mime, item.size, item.openedAt)
     }
 
+    val favKeys = Favorites.keys.value
+    fun keyOf(item: RecentItem) = item.path ?: item.uri
+    val sorted = if (favKeys.isEmpty()) items else items.sortedBy { if (keyOf(it) in favKeys) 0 else 1 }
     LazyColumn(Modifier.fillMaxSize()) {
-        items(items, key = { it.uri + it.openedAt }) { item ->
+        items(sorted, key = { it.uri + it.openedAt }) { item ->
             FileRow(
+                starKey = keyOf(item),
                 name = item.name,
                 subtitle = Fmt.size(item.size) + " · " + Fmt.date(item.openedAt),
                 kind = FileKind.detect(item.name, item.mime),
@@ -316,15 +340,17 @@ private fun DocumentsTab(refresh: Int, query: String, actions: FileActions) {
     var counts by remember { mutableStateOf<Map<Category, Int>>(emptyMap()) }
     val searching = query.isNotBlank()
 
-    LaunchedEffect(refresh) {
+    val favKeys = Favorites.keys.value
+    LaunchedEffect(refresh, favKeys) {
         counts = withContext(Dispatchers.IO) { FileQueries.counts(ctx) }
     }
-    LaunchedEffect(category, sort, query, refresh) {
+    LaunchedEffect(category, sort, query, refresh, if (category == Category.STARRED) favKeys else null) {
         if (searching) kotlinx.coroutines.delay(250) // yazarken her harfte sorgu atma
         entries = withContext(Dispatchers.IO) {
             try {
                 // Arama yapılırken tüm dosyalarda aranır.
-                FileQueries.byCategory(ctx, if (searching) Category.ALL else category, query, sort)
+                if (!searching && category == Category.STARRED) FileQueries.starred(ctx)
+                else FileQueries.byCategory(ctx, if (searching) Category.ALL else category, query, sort)
             } catch (_: Exception) {
                 emptyList()
             }
@@ -371,14 +397,16 @@ private fun DocumentsTab(refresh: Int, query: String, actions: FileActions) {
             list.isEmpty() -> EmptyMessage(
                 when {
                     searching -> "\"${query.trim()}\" adında dosya bulunamadı"
+                    category == Category.STARRED -> "Henüz yıldızlı dosya yok.\n\nDosyaların yanındaki ☆ simgesine dokunarak yıldızlayabilirsiniz; yıldızlılar listelerde en üstte görünür."
                     category == Category.SCANS -> "Henüz tarama yok.\n\nSağ alttaki \"Tara\" düğmesiyle belge tarayabilirsiniz."
                     else -> "Dosya bulunamadı"
                 }
             )
             else -> LazyColumn(Modifier.fillMaxSize()) {
-                items(list, key = { it.file.absolutePath }) { e ->
+                items(list.starredFirst(favKeys), key = { it.file.absolutePath }) { e ->
                     val doc = e.toDoc()
                     FileRow(
+                        starKey = e.file.absolutePath,
                         name = e.name,
                         subtitle = Fmt.size(e.size) + " · " + Fmt.date(e.modified) + " · " +
                             (e.file.parentFile?.name ?: ""),
@@ -451,7 +479,9 @@ private fun FoldersTab(refresh: Int, query: String, actions: FileActions) {
         when {
             list == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
             else -> {
-                val filtered = if (query.isBlank()) list else list.filter { it.name.contains(query.trim(), ignoreCase = true) }
+                val favKeys = Favorites.keys.value
+                val filtered = (if (query.isBlank()) list else list.filter { it.name.contains(query.trim(), ignoreCase = true) })
+                    .sortedBy { if (it.isDir) 0 else if (it.file.absolutePath in favKeys) 1 else 2 }
                 if (filtered.isEmpty()) EmptyMessage("Klasör boş")
                 else LazyColumn(Modifier.fillMaxSize()) {
                     items(filtered, key = { it.file.absolutePath }) { e ->
@@ -466,6 +496,7 @@ private fun FoldersTab(refresh: Int, query: String, actions: FileActions) {
                         } else {
                             val doc = e.toDoc()
                             FileRow(
+                                starKey = e.file.absolutePath,
                                 name = e.name,
                                 subtitle = Fmt.size(e.size) + " · " + Fmt.date(e.modified),
                                 kind = e.kind,
