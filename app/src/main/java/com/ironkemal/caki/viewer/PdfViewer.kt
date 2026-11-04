@@ -44,6 +44,22 @@ import java.util.concurrent.atomic.AtomicInteger
 
 /** pdf.js'in kaydettiği PDF baytlarını parça parça alan köprü. */
 class PdfJsBridge(private val cacheDir: File) {
+    /** Belge açılamadığında (ana iş parçacığında) çağrılır. */
+    @Volatile
+    var onLoadErrorListener: ((String) -> Unit)? = null
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+
+    @JavascriptInterface
+    fun onLoaded(pages: String) {
+        android.util.Log.i("Caki", "PDF yüklendi, sayfa: $pages")
+    }
+
+    @JavascriptInterface
+    fun onLoadError(message: String) {
+        android.util.Log.w("Caki", "PDF yüklenemedi: $message")
+        main.post { onLoadErrorListener?.invoke(message) }
+    }
+
     private class Pending(val file: File, var out: FileOutputStream?, val result: CompletableDeferred<File>)
 
     private val pending = ConcurrentHashMap<Int, Pending>()
@@ -99,9 +115,10 @@ fun PdfViewer(doc: Doc, onBack: () -> Unit, onDocChanged: (Doc) -> Unit, onDelet
     val ctx = LocalContext.current
     val activity = ctx as Activity
     val (controller, busy) = rememberViewerController()
-    val token = remember { DocServer.register(doc) }
-    DocServer.update(token, doc)
+    var loadError by remember { mutableStateOf<String?>(null) }
+    val token = rememberServedToken(doc) { loadError = it }
     val bridge = remember { PdfJsBridge(ctx.cacheDir) }
+    bridge.onLoadErrorListener = { loadError = it }
     var webView by remember { mutableStateOf<WebView?>(null) }
     var askUnsaved by remember { mutableStateOf(false) }
 
@@ -164,7 +181,9 @@ fun PdfViewer(doc: Doc, onBack: () -> Unit, onDocChanged: (Doc) -> Unit, onDelet
             }
         },
     ) {
-        AndroidView(
+        if (loadError != null) {
+            LoadErrorPanel(loadError!!, doc)
+        } else if (token != null) AndroidView(
             modifier = Modifier.fillMaxSize().imePadding(),
             factory = { c ->
                 WebView(c).apply {

@@ -29,4 +29,10 @@ video/ses, ZIP. Her dosyada: paylaş, yazdır, yeniden adlandır, sil, kopyasın
   `addInitScript` ile taklit edilir. Kaydedilen PDF `pypdfium2` / `pdftoppm` ile çizdirilip kontrol edilir.
 - npm (pdfjs-dist, mammoth, xlsx, pdf-lib) ve github.com sürüm indirmeleri açık; cdn.sheetjs.com engelli.
 - Yerel JDK 21, Gradle 8.14; proje wrapper'ı Gradle 8.11.1, AGP 8.7.3, Kotlin 2.0.21, CI'da JDK 17.
+- pdf.js Web Worker'sız çalışır (`web/caki-worker.mjs` çekirdeği ana iş parçacığına yükler): Android WebView'da
+  worker istekleri `shouldInterceptRequest`'e her zaman düşmeyebiliyor; cihazda PDF boş görünüyordu.
+  Playwright'ta `window.Worker` sayacıyla "Worker oluşturuldu: 0" doğrulanır.
+- Dosya sağlayıcılarından (content://) gelen belgeler önce önbelleğe kopyalanıp oradan sunulur (`rememberServedToken`).
+- Yükleme hataları `CakiAndroid.onLoadError` ile ekranda gösterilir; JS konsolu logcat'te `Caki/js` etiketiyle.
+- "Birlikte aç" listesinde doğrudan görünmek için manifestte `*/*` yanında açık MIME türleri de bildirilmeli.
 - İmza anahtarını (keystore + şifre) repoya commit'lemek oturumun güvenlik denetimince engellendi.

@@ -11,7 +11,46 @@
     o.set("disableRange", true);
     o.set("disableStream", true);
     o.set("sidebarViewOnLoad", 0);
+    watchLoading();
   });
+
+  // --- Tanılama: belge açılamazsa nedenini uygulamaya bildir ---------------------------
+  var recentErrors = [];
+  function remember(msg) {
+    recentErrors.push(String(msg).slice(0, 300));
+    if (recentErrors.length > 5) recentErrors.shift();
+  }
+  window.addEventListener("error", function (e) { remember(e.message || e.error); });
+  window.addEventListener("unhandledrejection", function (e) {
+    remember(e.reason && (e.reason.message || e.reason) || "promise");
+  });
+
+  function report(kind, msg) {
+    var n = window.CakiAndroid;
+    try {
+      if (kind === "ok") n && n.onLoaded && n.onLoaded(msg);
+      else n && n.onLoadError && n.onLoadError(msg + (recentErrors.length ? "\n" + recentErrors.join("\n") : ""));
+    } catch (e) {}
+  }
+
+  function watchLoading() {
+    var app = window.PDFViewerApplication;
+    var done = false;
+    var origDocErr = app._documentError;
+    app._documentError = function (key, moreInfo) {
+      if (!done) { done = true; report("error", (moreInfo && moreInfo.message) || key || "Bilinmeyen hata"); }
+      return origDocErr.apply(this, arguments);
+    };
+    app.initializedPromise.then(function () {
+      app.eventBus.on("documentloaded", function () {
+        done = true;
+        report("ok", String(app.pagesCount || 0));
+      });
+    });
+    setTimeout(function () {
+      if (!done) { done = true; report("error", "Belge 30 saniyede yüklenemedi"); }
+    }, 30000);
+  }
 
   function native() { return window.CakiAndroid; }
 

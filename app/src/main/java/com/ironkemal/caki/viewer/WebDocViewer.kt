@@ -32,11 +32,11 @@ fun WebDocViewer(
     val ctx = LocalContext.current
     val activity = ctx as Activity
     val (controller, busy) = rememberViewerController()
-    val token = remember { DocServer.register(doc) }
-    DocServer.update(token, doc)
+    var loadError by remember { mutableStateOf<String?>(null) }
+    val token = rememberServedToken(doc) { loadError = it }
     var webView by remember { mutableStateOf<WebView?>(null) }
 
-    val url = when (kind) {
+    val url = if (token == null) null else when (kind) {
         FileKind.WORD -> DocServer.docViewerUrl(token, doc, "word")
         FileKind.SHEET -> DocServer.docViewerUrl(token, doc, "sheet")
         FileKind.HTML -> DocServer.rawUrl(token, doc)
@@ -52,7 +52,9 @@ fun WebDocViewer(
         onDeleted = onDeleted,
         print = { webView?.let { Printing.printWebView(activity, it, doc.name) } },
     ) {
-        AndroidView(
+        if (loadError != null) {
+            LoadErrorPanel(loadError!!, doc)
+        } else if (url != null) AndroidView(
             modifier = Modifier.fillMaxSize(),
             factory = { c ->
                 WebView(c).apply {
