@@ -75,6 +75,8 @@ dependencies {
     implementation("androidx.print:print:1.0.0")
     implementation("androidx.exifinterface:exifinterface:1.3.7")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    // Belge tarayıcı: kenar algılama, köşe düzeltme, filtreler, çok sayfa, galeriden ekleme (Google Play hizmetleri)
+    implementation("com.google.android.gms:play-services-mlkit-document-scanner:16.0.0-beta1")
 
     testImplementation("junit:junit:4.13.2")
 }

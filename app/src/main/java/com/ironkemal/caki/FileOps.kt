@@ -199,13 +199,13 @@ object FileOps {
     }
 
     /** "İndirilenler/Çakı" klasörüne kaydeder (izin gerektirmez). Kaydedilen belgeyi döndürür. */
-    suspend fun saveToDownloads(context: Context, name: String, mime: String?, data: File): Doc =
+    suspend fun saveToDownloads(context: Context, name: String, mime: String?, data: File, subDir: String = "Çakı"): Doc =
         withContext(Dispatchers.IO) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 val values = ContentValues().apply {
                     put(MediaStore.Downloads.DISPLAY_NAME, name)
                     if (mime != null) put(MediaStore.Downloads.MIME_TYPE, mime)
-                    put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Çakı")
+                    put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/" + subDir)
                 }
                 val uri = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
                     ?: throw IllegalStateException("Kaydedilemedi")
@@ -213,7 +213,7 @@ object FileOps {
                 Doc.resolve(context, uri)
             } else {
                 @Suppress("DEPRECATION")
-                val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Çakı")
+                val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), subDir)
                 dir.mkdirs()
                 var target = File(dir, safeName(name))
                 var i = 1

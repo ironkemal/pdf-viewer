@@ -28,6 +28,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.DocumentScanner
+import androidx.compose.material.icons.filled.Sort
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.MoreVert
@@ -85,8 +87,9 @@ import java.io.File
 @Composable
 fun HomeScreen() {
     val ctx = LocalContext.current
-    var tab by rememberSaveable { mutableIntStateOf(0) }
     var hasAccess by remember { mutableStateOf(Storage.hasAllFilesAccess(ctx)) }
+    // 0 = Belgeler, 1 = Son açılanlar, 2 = Klasörler
+    var tab by rememberSaveable { mutableIntStateOf(if (hasAccess) 0 else 1) }
     var refresh by remember { mutableIntStateOf(0) }
     var searching by remember { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -116,6 +119,7 @@ fun HomeScreen() {
     }
 
     val actions = rememberFileActions { refresh++ }
+    val scanner = rememberScanner { refresh++ }
 
     Scaffold(
         topBar = {
@@ -123,7 +127,10 @@ fun HomeScreen() {
                 TopAppBar(
                     title = { Text("Çakı") },
                     actions = {
-                        if (tab != 0) {
+                        IconButton(onClick = { picker.launch(arrayOf("*/*")) }) {
+                            Icon(Icons.Default.FolderOpen, "Dosya aç")
+                        }
+                        if (tab != 1) {
                             IconButton(onClick = {
                                 searching = !searching
                                 if (!searching) { query = "" }
@@ -133,7 +140,7 @@ fun HomeScreen() {
                         }
                     },
                 )
-                if (searching && tab != 0) {
+                if (searching && tab != 1) {
                     OutlinedTextField(
                         value = query,
                         onValueChange = { query = it },
@@ -143,24 +150,24 @@ fun HomeScreen() {
                     )
                 }
                 TabRow(selectedTabIndex = tab) {
-                    Tab(tab == 0, { tab = 0 }, text = { Text("Son açılanlar") })
-                    Tab(tab == 1, { tab = 1 }, text = { Text("Belgeler") })
+                    Tab(tab == 0, { tab = 0 }, text = { Text("Dosyalar") })
+                    Tab(tab == 1, { tab = 1 }, text = { Text("Son açılanlar") })
                     Tab(tab == 2, { tab = 2 }, text = { Text("Klasörler") })
                 }
             }
         },
         floatingActionButton = {
             ExtendedFloatingActionButton(
-                onClick = { picker.launch(arrayOf("*/*")) },
-                icon = { Icon(Icons.Default.FolderOpen, null) },
-                text = { Text("Dosya aç") },
+                onClick = { scanner.start() },
+                icon = { Icon(Icons.Default.DocumentScanner, null) },
+                text = { Text("Tara") },
             )
         },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             when (tab) {
-                0 -> RecentsTab(refresh, actions) { refresh++ }
-                1 -> if (hasAccess) DocumentsTab(refresh, query, actions) else PermissionCard()
+                0 -> if (hasAccess) DocumentsTab(refresh, query, actions) else PermissionCard()
+                1 -> RecentsTab(refresh, actions) { refresh++ }
                 2 -> if (hasAccess) FoldersTab(refresh, query, actions) else PermissionCard()
             }
         }
@@ -183,7 +190,7 @@ private fun PermissionCard() {
         Spacer(Modifier.height(8.dp))
         Text(
             "Telefondaki belgeleri listelemek, yeniden adlandırmak ve silmek için \"Tüm dosyalara erişim\" iznini açın. " +
-                "İzin vermeseniz de \"Dosya aç\" ile ya da başka uygulamalardan dosya açabilirsiniz.",
+                "İzin vermeseniz de üstteki klasör simgesiyle ya da başka uygulamalardan dosya açabilirsiniz.",
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -254,7 +261,7 @@ private fun RecentsTab(refresh: Int, actions: FileActions, onChanged: () -> Unit
     if (items.isEmpty()) {
         EmptyMessage(
             "Henüz açılmış dosya yok.\n\nWhatsApp, e-posta ya da dosya yöneticisinden bir dosyaya dokunup " +
-                "\"Çakı\" ile açabilir veya aşağıdaki \"Dosya aç\" düğmesini kullanabilirsiniz."
+                "\"Çakı\" ile açabilir veya üstteki klasör simgesiyle dosya seçebilirsiniz."
         )
         return
     }
@@ -303,41 +310,84 @@ private fun RecentsTab(refresh: Int, actions: FileActions, onChanged: () -> Unit
 private fun DocumentsTab(refresh: Int, query: String, actions: FileActions) {
     val ctx = LocalContext.current
     var category by rememberSaveable { mutableStateOf(Category.DOCS) }
+    var sort by rememberSaveable { mutableStateOf(SortOrder.NEWEST) }
+    var sortMenu by remember { mutableStateOf(false) }
     var entries by remember { mutableStateOf<List<FileEntry>?>(null) }
-    LaunchedEffect(category, refresh) {
+    var counts by remember { mutableStateOf<Map<Category, Int>>(emptyMap()) }
+    val searching = query.isNotBlank()
+
+    LaunchedEffect(refresh) {
+        counts = withContext(Dispatchers.IO) { FileQueries.counts(ctx) }
+    }
+    LaunchedEffect(category, sort, query, refresh) {
+        if (searching) kotlinx.coroutines.delay(250) // yazarken her harfte sorgu atma
         entries = withContext(Dispatchers.IO) {
-            try { FileQueries.byCategory(ctx, category) } catch (_: Exception) { emptyList() }
+            try {
+                // Arama yapılırken tüm dosyalarda aranır.
+                FileQueries.byCategory(ctx, if (searching) Category.ALL else category, query, sort)
+            } catch (_: Exception) {
+                emptyList()
+            }
         }
     }
     Column(Modifier.fillMaxSize()) {
-        Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Category.entries.forEach { c ->
-                FilterChip(selected = c == category, onClick = { category = c }, label = { Text(c.label) })
+        if (searching) {
+            Text(
+                "Tüm dosyalarda aranıyor" + (entries?.let { " · ${it.size} sonuç" } ?: ""),
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            )
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(start = 12.dp, top = 6.dp, bottom = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Category.entries.forEach { c ->
+                        val n = counts[c]
+                        FilterChip(
+                            selected = c == category,
+                            onClick = { category = c },
+                            label = { Text(if (n != null) "${c.label} ($n)" else c.label) },
+                        )
+                    }
+                }
+                Box {
+                    IconButton(onClick = { sortMenu = true }) { Icon(Icons.Default.Sort, "Sırala") }
+                    DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
+                        SortOrder.entries.forEach { o ->
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text((if (o == sort) "✓ " else "") + o.label) },
+                                onClick = { sort = o; sortMenu = false },
+                            )
+                        }
+                    }
+                }
             }
         }
         val list = entries
         when {
             list == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
-            else -> {
-                val filtered = if (query.isBlank()) list else list.filter { it.name.contains(query.trim(), ignoreCase = true) }
-                if (filtered.isEmpty()) EmptyMessage("Dosya bulunamadı")
-                else LazyColumn(Modifier.fillMaxSize()) {
-                    items(filtered, key = { it.file.absolutePath }) { e ->
-                        val doc = e.toDoc()
-                        FileRow(
-                            name = e.name,
-                            subtitle = Fmt.size(e.size) + " · " + Fmt.date(e.modified) + " · " +
-                                (e.file.parentFile?.name ?: ""),
-                            kind = e.kind,
-                            onClick = { actions.open(doc) },
-                            menu = { close -> FileMenuItems(doc, actions, close) },
-                        )
-                    }
-                    item { Spacer(Modifier.height(72.dp)) }
+            list.isEmpty() -> EmptyMessage(
+                when {
+                    searching -> "\"${query.trim()}\" adında dosya bulunamadı"
+                    category == Category.SCANS -> "Henüz tarama yok.\n\nSağ alttaki \"Tara\" düğmesiyle belge tarayabilirsiniz."
+                    else -> "Dosya bulunamadı"
                 }
+            )
+            else -> LazyColumn(Modifier.fillMaxSize()) {
+                items(list, key = { it.file.absolutePath }) { e ->
+                    val doc = e.toDoc()
+                    FileRow(
+                        name = e.name,
+                        subtitle = Fmt.size(e.size) + " · " + Fmt.date(e.modified) + " · " +
+                            (e.file.parentFile?.name ?: ""),
+                        kind = e.kind,
+                        onClick = { actions.open(doc) },
+                        menu = { close -> FileMenuItems(doc, actions, close) },
+                    )
+                }
+                item { Spacer(Modifier.height(88.dp)) }
             }
         }
     }

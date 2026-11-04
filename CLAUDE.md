@@ -6,7 +6,11 @@ video/ses, ZIP. Her dosyada: paylaş, yazdır, yeniden adlandır, sil, kopyasın
 
 ## Yapı
 - `app/src/main/java/com/ironkemal/caki/` — Kotlin + Jetpack Compose
-  - `MainActivity` + `ui/HomeScreen.kt`: Son açılanlar / Belgeler (MediaStore) / Klasörler (dosya gezgini)
+  - `MainActivity` + `ui/HomeScreen.kt`: Dosyalar (MediaStore; kategori sayıları, tüm dosyalarda arama, sıralama)
+    / Son açılanlar / Klasörler (dosya gezgini). Sağ alt "Tara" düğmesi.
+  - `ui/Scanner.kt` + `Scans.kt`: Google ML Kit Document Scanner (`play-services-mlkit-document-scanner`;
+    kenar algılama, köşe düzeltme, filtre, çok sayfa, galeriden ekleme) → PDF → `Documents/Çakı Taramalar`
+    (izin yoksa `Download/Çakı Taramalar`). Play hizmetleri yoksa galeriden resim seçip PDF yapma yedeği.
   - `ViewerActivity`: VIEW/EDIT/SEND intent'leri; türe göre `viewer/*Viewer.kt`
   - `DocServer.kt`: WebView'a varlıkları ve belgeyi `https://appassets.androidplatform.net/` altında sunar
     (`/assets/...` ve `/doc/<token>/<ad>`); başka host'lara istek engellenir
