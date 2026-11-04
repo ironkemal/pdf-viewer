@@ -43,6 +43,12 @@ class FileActions(
         scope.launch {
             try {
                 block()
+            } catch (e: SecurityException) {
+                toast(
+                    context,
+                    "$errorPrefix: dosyaya erişim izni bitmiş. Dosyayı geldiği uygulamadan (WhatsApp, e-posta…) " +
+                        "bir kez daha açın; bundan sonra buradan da paylaşılabilir."
+                )
             } catch (e: Exception) {
                 toast(context, "$errorPrefix: ${e.message ?: e.javaClass.simpleName}")
             }

@@ -8,6 +8,9 @@ video/ses, ZIP. Her dosyada: paylaş, yazdır, yeniden adlandır, sil, kopyasın
   Simge: `res/drawable/ic_launcher_{bg,fg,mono}.xml` (mor-mavi degrade, belge + turuncu sonsuzluk işareti).
 - Yıldızlar: `Favorites.kt` (SharedPreferences, anahtar = dosya yolu ya da content:// adresi); listelerde
   yıldızlılar en üstte, "★ Yıldızlı" kategorisi.
+- Son açılanlar: başka uygulamalardan geçici izinle gelen (kalıcı izin verilmeyen) content:// dosyaların
+  `filesDir/recent-copies/` altında kopyası tutulur (≤100 MB); izin bitince paylaş/aç bu kopyayla yapılır
+  (`Recents.docOf`). Listeden düşen kopyalar silinir.
 - Marka/reklam alanı kullanıcı tarafından başka oturumda eklenecek.
 
 ## Yapı

@@ -286,11 +286,7 @@ private fun RecentsTab(refresh: Int, actions: FileActions, onChanged: () -> Unit
         return
     }
 
-    fun docOf(item: RecentItem): Doc {
-        val path = item.path
-        return if (path != null && File(path).exists()) Doc.fromFile(File(path))
-        else Doc(Uri.parse(item.uri), null, item.name, item.mime, item.size, item.openedAt)
-    }
+    fun docOf(item: RecentItem): Doc = Recents.docOf(ctx, item)
 
     val favKeys = Favorites.keys.value
     fun keyOf(item: RecentItem) = item.path ?: item.uri
