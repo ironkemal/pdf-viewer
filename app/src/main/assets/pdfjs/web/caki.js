@@ -33,6 +33,87 @@
     } catch (e) {}
   }
 
+
+  // --- Alt düzenleme çubuğu (Geri al / Yinele / Sil / Bitti) ------------------------------
+  var ICONS = {
+    undo: '<svg viewBox="0 0 24 24"><path d="M12.5 8c-2.65 0-5.05 1-6.9 2.6L2 7v9h9l-3.62-3.62A7.97 7.97 0 0 1 12.5 10.5c3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"/></svg>',
+    redo: '<svg viewBox="0 0 24 24"><path d="M18.4 10.6A10.95 10.95 0 0 0 11.5 8c-4.65 0-8.58 3.03-9.96 7.22l2.36.78a8 8 0 0 1 7.6-5.5c1.95 0 3.73.72 5.12 1.88L13 16h9V7l-3.6 3.6z"/></svg>',
+    del: '<svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>',
+    done: '<svg viewBox="0 0 24 24"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>'
+  };
+  var HINTS = {
+    3: "Yazı eklemek için sayfada bir yere dokunun",
+    15: "Parmağınızla çizin",
+    9: "Vurgulamak için metnin üzerinden geçin",
+    13: "Resim ekleyin, sonra sürükleyip boyutlandırın",
+    101: "İmza ekleyin, sonra yerine sürükleyin"
+  };
+
+  function setupEditBar() {
+    var app = window.PDFViewerApplication;
+    var bar = document.createElement("div");
+    bar.id = "cakiEditBar";
+    bar.hidden = true;
+    bar.innerHTML =
+      '<button id="cakiUndo" type="button">' + ICONS.undo + '<span>Geri al</span></button>' +
+      '<button id="cakiRedo" type="button">' + ICONS.redo + '<span>Yinele</span></button>' +
+      '<button id="cakiDelete" type="button" hidden>' + ICONS.del + '<span>Sil</span></button>' +
+      '<button id="cakiDone" type="button" hidden>' + ICONS.done + '<span>Bitti</span></button>';
+    document.body.appendChild(bar);
+    var hint = document.createElement("div");
+    hint.id = "cakiHint";
+    hint.className = "gone";
+    document.body.appendChild(hint);
+
+    var undo = bar.querySelector("#cakiUndo"), redo = bar.querySelector("#cakiRedo"),
+        del = bar.querySelector("#cakiDelete"), done = bar.querySelector("#cakiDone");
+    var state = { mode: 0, canUndo: false, canRedo: false, selected: false };
+
+    function action(name) {
+      app.eventBus.dispatch("editingaction", { source: window, name: name });
+    }
+    undo.onclick = function () { action("undo"); };
+    redo.onclick = function () { action("redo"); };
+    del.onclick = function () { action("delete"); };
+    done.onclick = function () {
+      app.eventBus.dispatch("switchannotationeditormode", { source: window, mode: 0 });
+    };
+
+    function render() {
+      var editing = state.mode > 0;
+      bar.hidden = !(editing || state.canUndo || state.canRedo);
+      undo.disabled = !state.canUndo;
+      redo.disabled = !state.canRedo;
+      redo.hidden = !state.canRedo && !editing;
+      del.hidden = !state.selected;
+      done.hidden = !editing;
+    }
+
+    var hintTimer = null;
+    function showHint(mode) {
+      var text = HINTS[mode];
+      clearTimeout(hintTimer);
+      if (!text) { hint.className = "gone"; return; }
+      hint.textContent = text;
+      hint.className = "";
+      hintTimer = setTimeout(function () { hint.className = "gone"; }, 2600);
+    }
+
+    app.eventBus.on("annotationeditormodechanged", function (e) {
+      state.mode = e.mode > 0 ? e.mode : 0;
+      showHint(state.mode);
+      render();
+    });
+    app.eventBus.on("annotationeditorstateschanged", function (e) {
+      var d = e.details || {};
+      if ("hasSomethingToUndo" in d) state.canUndo = !!d.hasSomethingToUndo;
+      if ("hasSomethingToRedo" in d) state.canRedo = !!d.hasSomethingToRedo;
+      if ("hasSelectedEditor" in d) state.selected = !!d.hasSelectedEditor;
+      render();
+    });
+    window.caki.editState = function () { return JSON.stringify(state); };
+  }
+
   function watchLoading() {
     var app = window.PDFViewerApplication;
     var done = false;
@@ -42,6 +123,7 @@
       return origDocErr.apply(this, arguments);
     };
     app.initializedPromise.then(function () {
+      try { setupEditBar(); } catch (e) { remember("editbar: " + e); }
       app.eventBus.on("documentloaded", function () {
         done = true;
         report("ok", String(app.pagesCount || 0));

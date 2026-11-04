@@ -15,7 +15,10 @@ video/ses, ZIP. Her dosyada: paylaş, yazdır, yeniden adlandır, sil, kopyasın
   - `DocServer.kt`: WebView'a varlıkları ve belgeyi `https://appassets.androidplatform.net/` altında sunar
     (`/assets/...` ve `/doc/<token>/<ad>`); başka host'lara istek engellenir
 - `app/src/main/assets/pdfjs/` — pdf.js 5.4.296 legacy dist (kaynak haritaları, örnek PDF ve tr/en-US dışı diller çıkarıldı)
-  - `web/caki.js` + `web/caki.css`: uygulama köprüsü (`caki.save(id)`, `caki.isModified()`, `caki.markSaved()`)
+  - `web/caki.js` + `web/caki.css`: uygulama köprüsü (`caki.save(id)`, `caki.isModified()`, `caki.markSaved()`),
+    telefon için yeniden stillenmiş araç çubuğu (≤600px'te yakınlaştırma düğmeleri gizli, 360px'e sığar) ve alt
+    düzenleme çubuğu `#cakiEditBar` (Geri al / Yinele / Sil / Bitti → pdf.js `editingaction` olayları;
+    durum `annotationeditorstateschanged`'den; test için `caki.editState()`)
   - `web/caki/`: pdf-lib + fontkit + Liberation Sans. Kaydederken WinAnsi dışı karakter (ğ, ş, ı, İ…) varsa
     form alanı ve FreeText görünümleri gömülü fontla yeniden üretilir (yoksa diğer okuyucularda harfler düşüyor).
 - `app/src/main/assets/viewers/doc.html` — mammoth (docx), SheetJS 0.18.5 (xlsx/xls/ods/csv), düz metin
