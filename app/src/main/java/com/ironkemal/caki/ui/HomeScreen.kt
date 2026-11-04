@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.Sort
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -98,6 +99,7 @@ fun HomeScreen() {
     var refresh by remember { mutableIntStateOf(0) }
     var searching by remember { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
+    var about by rememberSaveable { mutableStateOf(false) }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -143,6 +145,17 @@ fun HomeScreen() {
                                 Icon(if (searching) Icons.Default.Clear else Icons.Default.Search, "Ara")
                             }
                         }
+                        var menu by remember { mutableStateOf(false) }
+                        Box {
+                            IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, "Diğer") }
+                            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                androidx.compose.material3.DropdownMenuItem(
+                                    text = { Text("Hakkında") },
+                                    leadingIcon = { Icon(Icons.Default.Info, null) },
+                                    onClick = { menu = false; about = true },
+                                )
+                            }
+                        }
                     },
                 )
                 if (searching && tab != 1) {
@@ -178,6 +191,7 @@ fun HomeScreen() {
         }
     }
     FileActionsDialogs(actions)
+    if (about) AboutDialog { about = false }
 }
 
 @Composable

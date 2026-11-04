@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Temalı (tek renk) simge -->
+<!-- Temalı (tek renk) simge: belge + altında InfinityMade işareti -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
     <path android:fillColor="#FF000000"
-        android:pathData="M38,25h24l12,12v38a3.5,3.5 0,0 1,-3.5 3.5h-32.5a3.5,3.5 0,0 1,-3.5 -3.5v-46.5a3.5,3.5 0,0 1,3.5 -3.5z" />
-    <path android:strokeColor="#FF000000" android:strokeWidth="5.5"
-        android:strokeLineCap="round" android:strokeLineJoin="round"
-        android:pathData="M54,70C48,62 33,62 33,70C33,78 48,78 54,70C60,62 75,62 75,70C75,78 60,78 54,70Z" />
+        android:pathData="M39,24h22l12,12v14h-37v-22.5a3.5,3.5 0,0 1,3.5 -3.5z" />
+    <group android:translateX="31" android:translateY="54" android:scaleX="0.065" android:scaleY="0.065">
+        <group android:translateX="-120" android:translateY="-236">
+            <clip-path android:pathData="M100,200h760v268h-760z M100,492h760v268h-760z" />
+            <path android:strokeColor="#FF000000" android:strokeWidth="104" android:strokeLineJoin="round"
+                android:pathData="M230,302 L520,527 C590,581 618,672 690,672 C738,672 761,642 761,600 L761,330 Q761,302 718,302 L428,527 C358,581 330,672 258,672 C210,672 187,642 187,600 L187,330 Q187,302 230,302 Z" />
+        </group>
+    </group>
 </vector>
