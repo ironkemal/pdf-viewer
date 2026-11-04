@@ -613,9 +613,9 @@ private fun EditorBar(
                 ToolButton("Kırp", Icons.Default.Crop, mode == EditMode.CROP) { onMode(EditMode.CROP) }
                 ToolButton("Çiz", Icons.Default.Draw, mode == EditMode.DRAW) { onMode(EditMode.DRAW) }
                 ToolButton("Yazı", Icons.Default.TextFields, mode == EditMode.TEXT) { onMode(EditMode.TEXT) }
-                ToolButton("Sola", Icons.Default.RotateLeft, false, onRotateLeft)
-                ToolButton("Sağa", Icons.Default.RotateRight, false, onRotateRight)
-                ToolButton("Geri al", Icons.AutoMirrored.Filled.Undo, false, onUndo, enabled = canUndo)
+                ToolButton("Sola", Icons.Default.RotateLeft, false, onClick = onRotateLeft)
+                ToolButton("Sağa", Icons.Default.RotateRight, false, onClick = onRotateRight)
+                ToolButton("Geri al", Icons.AutoMirrored.Filled.Undo, false, enabled = canUndo, onClick = onUndo)
             }
         }
     }
@@ -626,8 +626,8 @@ private fun ToolButton(
     label: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     selected: Boolean,
-    onClick: () -> Unit,
     enabled: Boolean = true,
+    onClick: () -> Unit,
 ) {
     val tint = when {
         !enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
