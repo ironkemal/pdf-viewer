@@ -1,0 +1,223 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
+package com.ironkemal.caki.ui
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.DriveFileRenameOutline
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Print
+import androidx.compose.material.icons.filled.SaveAs
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
+import com.ironkemal.caki.Doc
+import com.ironkemal.caki.FileOps
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import java.io.File
+
+/** Görüntüleyicilerin ortak durum/işlem yardımcıları. */
+class ViewerController(
+    val scope: CoroutineScope,
+    private val setBusy: (Boolean) -> Unit,
+) {
+    fun run(errorPrefix: String = "Hata", block: suspend () -> Unit) {
+        scope.launch {
+            setBusy(true)
+            try {
+                block()
+            } catch (e: Exception) {
+                lastError?.invoke("$errorPrefix: ${e.message ?: e.javaClass.simpleName}")
+            } finally {
+                setBusy(false)
+            }
+        }
+    }
+
+    internal var lastError: ((String) -> Unit)? = null
+}
+
+@Composable
+fun rememberViewerController(): Pair<ViewerController, Boolean> {
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    val ctx = LocalContext.current
+    val controller = remember { ViewerController(scope) { busy = it } }
+    controller.lastError = { toast(ctx, it) }
+    return controller to busy
+}
+
+/**
+ * Tüm görüntüleyicilerin ortak üst çubuğu ve menüsü:
+ * paylaş, yazdır, yeniden adlandır, kopyasını kaydet, başka uygulamayla aç, bilgi, sil.
+ */
+@Composable
+fun ViewerScaffold(
+    doc: Doc,
+    controller: ViewerController,
+    busy: Boolean,
+    onBack: () -> Unit,
+    onDocChanged: (Doc) -> Unit,
+    onDeleted: () -> Unit,
+    share: (suspend () -> Unit)? = null,
+    print: (suspend () -> Unit)? = null,
+    /** "Kopyasını kaydet" için yazılacak içerik (düzenlenmiş hali olabilir). */
+    copySource: (suspend () -> File)? = null,
+    topActions: @Composable RowScope.() -> Unit = {},
+    extraMenu: @Composable ColumnScope.(close: () -> Unit) -> Unit = {},
+    bottomBar: @Composable () -> Unit = {},
+    content: @Composable (PaddingValues) -> Unit,
+) {
+    val ctx = LocalContext.current
+    var menu by remember { mutableStateOf(false) }
+    var renaming by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
+    var info by remember { mutableStateOf(false) }
+    val source: suspend () -> File = { copySource?.invoke() ?: FileOps.cacheCopy(ctx, doc) }
+
+    val createDoc = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument(doc.mime ?: "application/octet-stream")
+    ) { target ->
+        if (target != null) controller.run("Kaydedilemedi") {
+            val f = source()
+            FileOps.writeTo(ctx, target) { f.inputStream() }
+            toast(ctx, "Kaydedildi")
+        }
+    }
+
+    Scaffold(
+        topBar = {
+            Column {
+                TopAppBar(
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, "Geri")
+                        }
+                    },
+                    title = {
+                        Column {
+                            Text(doc.name, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.titleMedium)
+                            Text(doc.kind.label + " · " + Fmt.size(doc.size), maxLines = 1,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    },
+                    actions = {
+                        topActions()
+                        IconButton(onClick = {
+                            controller.run("Paylaşılamadı") {
+                                if (share != null) share() else FileOps.shareDoc(ctx, doc)
+                            }
+                        }) { Icon(Icons.Default.Share, "Paylaş") }
+                        if (print != null) {
+                            IconButton(onClick = { controller.run("Yazdırılamadı") { print() } }) {
+                                Icon(Icons.Default.Print, "Yazdır")
+                            }
+                        }
+                        Box {
+                            IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, "Diğer") }
+                            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                val close = { menu = false }
+                                extraMenu(close)
+                                MenuItem("Yeniden adlandır", Icons.Default.DriveFileRenameOutline) {
+                                    close(); renaming = true
+                                }
+                                MenuItem("Kopyasını kaydet…", Icons.Default.SaveAs) {
+                                    close(); createDoc.launch(doc.name)
+                                }
+                                MenuItem("İndirilenler'e kaydet", Icons.Default.Download) {
+                                    close()
+                                    controller.run("Kaydedilemedi") {
+                                        val saved = FileOps.saveToDownloads(ctx, doc.name, doc.mime, source())
+                                        toast(ctx, "İndirilenler/Çakı klasörüne kaydedildi: ${saved.name}")
+                                    }
+                                }
+                                MenuItem("Başka uygulamayla aç", Icons.AutoMirrored.Filled.OpenInNew) {
+                                    close(); controller.run { FileOps.openWith(ctx, doc) }
+                                }
+                                MenuItem("Bilgi", Icons.Default.Info) { close(); info = true }
+                                MenuItem("Sil", Icons.Default.Delete) { close(); deleting = true }
+                            }
+                        }
+                    },
+                )
+                if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
+        },
+        bottomBar = bottomBar,
+    ) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding)) {
+            content(PaddingValues())
+        }
+    }
+
+    if (renaming) {
+        RenameDialog(doc.name, onDismiss = { renaming = false }) { newName ->
+            renaming = false
+            controller.run("Yeniden adlandırılamadı") {
+                val renamed = FileOps.rename(ctx, doc, newName)
+                onDocChanged(renamed)
+                toast(ctx, "Yeni ad: ${renamed.name}")
+            }
+        }
+    }
+    if (deleting) {
+        ConfirmDialog(
+            title = "Silinsin mi?",
+            text = "\"${doc.name}\" kalıcı olarak silinecek.",
+            confirm = "Sil",
+            onDismiss = { deleting = false },
+        ) {
+            deleting = false
+            controller.run("Silinemedi") {
+                FileOps.delete(ctx, doc)
+                toast(ctx, "Silindi")
+                onDeleted()
+            }
+        }
+    }
+    if (info) InfoDialog(doc) { info = false }
+}
+
+@Composable
+fun MenuItem(text: String, icon: ImageVector, onClick: () -> Unit) {
+    DropdownMenuItem(
+        text = { Text(text) },
+        leadingIcon = { Icon(icon, null) },
+        onClick = onClick,
+    )
+}

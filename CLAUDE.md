@@ -1,0 +1,32 @@
+# Çakı — Android dosya açıcı
+
+Kişisel kullanım için reklamsız "İsviçre çakısı" dosya uygulaması: PDF (form doldurma, metin kutusu,
+elle çizim/imza, resim ekleme), Word (docx), Excel/CSV, metin, resim (kırp/çiz/yazı/döndür/PDF'e çevir),
+video/ses, ZIP. Her dosyada: paylaş, yazdır, yeniden adlandır, sil, kopyasını kaydet, başka uygulamayla aç.
+
+## Yapı
+- `app/src/main/java/com/ironkemal/caki/` — Kotlin + Jetpack Compose
+  - `MainActivity` + `ui/HomeScreen.kt`: Son açılanlar / Belgeler (MediaStore) / Klasörler (dosya gezgini)
+  - `ViewerActivity`: VIEW/EDIT/SEND intent'leri; türe göre `viewer/*Viewer.kt`
+  - `DocServer.kt`: WebView'a varlıkları ve belgeyi `https://appassets.androidplatform.net/` altında sunar
+    (`/assets/...` ve `/doc/<token>/<ad>`); başka host'lara istek engellenir
+- `app/src/main/assets/pdfjs/` — pdf.js 5.4.296 legacy dist (kaynak haritaları, örnek PDF ve tr/en-US dışı diller çıkarıldı)
+  - `web/caki.js` + `web/caki.css`: uygulama köprüsü (`caki.save(id)`, `caki.isModified()`, `caki.markSaved()`)
+  - `web/caki/`: pdf-lib + fontkit + Liberation Sans. Kaydederken WinAnsi dışı karakter (ğ, ş, ı, İ…) varsa
+    form alanı ve FreeText görünümleri gömülü fontla yeniden üretilir (yoksa diğer okuyucularda harfler düşüyor).
+- `app/src/main/assets/viewers/doc.html` — mammoth (docx), SheetJS 0.18.5 (xlsx/xls/ods/csv), düz metin
+- İmza anahtarı repoda değil: CI `CAKI_KEYSTORE_B64`/`CAKI_KEYSTORE_PASSWORD` gizli değişkenlerini, yoksa
+  Actions önbelleğindeki (`caki-signing-v1`) üretilmiş anahtarı kullanır. Önbellek 7 gün kullanılmazsa
+  silinir → imza değişir, eski uygulama kaldırılıp yeni APK kurulmalı.
+
+## Ortam notları
+- Android SDK bu bulut ortamında YOK; `dl.google.com` engelli (maven.google.com oraya yönleniyor).
+  Gradle derlemesi burada çalışmaz → APK GitHub Actions'ta (`.github/workflows/android.yml`) derlenir;
+  her derleme `apk-son` etiketli ön sürüme `Caki.apk` olarak yüklenir.
+- Kotlin derleme hataları ancak CI logundan görülür: `mcp__github__actions_list` + `get_job_logs (failed_only)`.
+- JS tarafı burada test edilebilir: Playwright ile `https://appassets.androidplatform.net/**` isteklerini
+  `page.route` ile `app/src/main/assets`'ten sunup `viewer.html?file=/doc/x/a.pdf` açılır; `window.CakiAndroid`
+  `addInitScript` ile taklit edilir. Kaydedilen PDF `pypdfium2` / `pdftoppm` ile çizdirilip kontrol edilir.
+- npm (pdfjs-dist, mammoth, xlsx, pdf-lib) ve github.com sürüm indirmeleri açık; cdn.sheetjs.com engelli.
+- Yerel JDK 21, Gradle 8.14; proje wrapper'ı Gradle 8.11.1, AGP 8.7.3, Kotlin 2.0.21, CI'da JDK 17.
+- İmza anahtarını (keystore + şifre) repoya commit'lemek oturumun güvenlik denetimince engellendi.

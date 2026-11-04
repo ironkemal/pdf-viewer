@@ -1,0 +1,4 @@
+/* Caki: uygulama kendi araç çubuğunda kaydet/yazdır/paylaş sunar, pdf.js kopyaları gizlenir. */
+#printButton, #downloadButton, #secondaryPrint, #secondaryDownload,
+#secondaryOpenFile, #openFile, #viewBookmark, #presentationMode,
+#viewBookmarkSeparator { display: none !important; }

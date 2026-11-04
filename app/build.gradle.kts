@@ -1,0 +1,80 @@
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.compose")
+}
+
+android {
+    namespace = "com.ironkemal.caki"
+    compileSdk = 35
+
+    defaultConfig {
+        applicationId = "com.ironkemal.caki"
+        minSdk = 26
+        targetSdk = 35
+        versionCode = (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1)
+        versionName = "1.0." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
+    }
+
+    // İmza anahtarı repoda tutulmaz; CI ortam değişkenleriyle verir (bkz. .github/workflows/android.yml).
+    // Anahtar yoksa debug anahtarıyla imzalanır.
+    val keystorePath = System.getenv("CAKI_KEYSTORE")
+    signingConfigs {
+        if (keystorePath != null && file(keystorePath).exists()) {
+            create("caki") {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("CAKI_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("CAKI_KEY_ALIAS") ?: "caki"
+                keyPassword = System.getenv("CAKI_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+    val signing = signingConfigs.findByName("caki") ?: signingConfigs.getByName("debug")
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            signingConfig = signing
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+    buildFeatures {
+        compose = true
+    }
+    androidResources {
+        // pdf.js cmap/font dosyaları sıkıştırılmadan da çalışır; .bcmap vb. olduğu gibi kalsın.
+        noCompress += listOf("bcmap", "pfb", "wasm", "ttf")
+    }
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
+    packaging {
+        resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
+    }
+}
+
+dependencies {
+    val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
+    implementation(composeBom)
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.foundation:foundation")
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.material:material-icons-extended")
+    implementation("androidx.activity:activity-compose:1.9.3")
+    implementation("androidx.core:core-ktx:1.15.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
+    implementation("androidx.print:print:1.0.0")
+    implementation("androidx.exifinterface:exifinterface:1.3.7")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+
+    testImplementation("junit:junit:4.13.2")
+}

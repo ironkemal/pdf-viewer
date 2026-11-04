@@ -1,0 +1,212 @@
+package com.ironkemal.caki.viewer
+
+import android.app.Activity
+import android.net.Uri
+import android.util.Base64
+import android.view.ViewGroup
+import android.webkit.JavascriptInterface
+import android.webkit.ValueCallback
+import android.webkit.WebView
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Save
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.viewinterop.AndroidView
+import com.ironkemal.caki.Doc
+import com.ironkemal.caki.DocServer
+import com.ironkemal.caki.FileOps
+import com.ironkemal.caki.Printing
+import com.ironkemal.caki.ui.ViewerScaffold
+import com.ironkemal.caki.ui.rememberViewerController
+import com.ironkemal.caki.ui.toast
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.withTimeout
+import java.io.File
+import java.io.FileOutputStream
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
+
+/** pdf.js'in kaydettiği PDF baytlarını parça parça alan köprü. */
+class PdfJsBridge(private val cacheDir: File) {
+    private class Pending(val file: File, var out: FileOutputStream?, val result: CompletableDeferred<File>)
+
+    private val pending = ConcurrentHashMap<Int, Pending>()
+    private val ids = AtomicInteger(1)
+
+    fun newRequest(name: String): Pair<Int, CompletableDeferred<File>> {
+        val id = ids.getAndIncrement()
+        val dir = File(cacheDir, "pdfsave/" + System.nanoTime()).apply { mkdirs() }
+        val p = Pending(File(dir, FileOps.safeName(name)), null, CompletableDeferred())
+        pending[id] = p
+        return id to p.result
+    }
+
+    @JavascriptInterface
+    fun saveBegin(id: Int, size: Int) {
+        val p = pending[id] ?: return
+        p.out = FileOutputStream(p.file)
+    }
+
+    @JavascriptInterface
+    fun saveChunk(id: Int, base64: String) {
+        val p = pending[id] ?: return
+        try {
+            p.out?.write(Base64.decode(base64, Base64.DEFAULT))
+        } catch (e: Exception) {
+            fail(id, e.message ?: "yazma hatası")
+        }
+    }
+
+    @JavascriptInterface
+    fun saveEnd(id: Int) {
+        val p = pending.remove(id) ?: return
+        try {
+            p.out?.close()
+            p.result.complete(p.file)
+        } catch (e: Exception) {
+            p.result.completeExceptionally(e)
+        }
+    }
+
+    @JavascriptInterface
+    fun saveError(id: Int, message: String) = fail(id, message)
+
+    private fun fail(id: Int, message: String) {
+        val p = pending.remove(id) ?: return
+        try { p.out?.close() } catch (_: Exception) {}
+        p.result.completeExceptionally(IllegalStateException(message))
+    }
+}
+
+@Composable
+fun PdfViewer(doc: Doc, onBack: () -> Unit, onDocChanged: (Doc) -> Unit, onDeleted: () -> Unit) {
+    val ctx = LocalContext.current
+    val activity = ctx as Activity
+    val (controller, busy) = rememberViewerController()
+    val token = remember { DocServer.register(doc) }
+    DocServer.update(token, doc)
+    val bridge = remember { PdfJsBridge(ctx.cacheDir) }
+    var webView by remember { mutableStateOf<WebView?>(null) }
+    var askUnsaved by remember { mutableStateOf(false) }
+
+    var pendingChooser by remember { mutableStateOf<ValueCallback<Array<Uri>>?>(null) }
+    val chooser = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        pendingChooser?.onReceiveValue(if (uri != null) arrayOf(uri) else null)
+        pendingChooser = null
+    }
+
+    suspend fun isModified(): Boolean = webView?.evalJs("window.caki && caki.isModified()") == "true"
+
+    /** Düzenlemelerle birlikte güncel PDF (değişiklik yoksa özgün dosya). */
+    suspend fun currentPdf(forceExport: Boolean = false): File {
+        val wv = webView ?: throw IllegalStateException("Belge hazır değil")
+        if (!forceExport && !isModified()) {
+            return doc.file?.takeIf { it.canRead() } ?: FileOps.cacheCopy(ctx, doc)
+        }
+        val (id, result) = bridge.newRequest(doc.name)
+        wv.evaluateJavascript("caki.save($id)", null)
+        return withTimeout(180_000) { result.await() }
+    }
+
+    suspend fun save(): Boolean {
+        if (!isModified()) {
+            toast(ctx, "Kaydedilecek değişiklik yok"); return true
+        }
+        val f = currentPdf(forceExport = true)
+        if (FileOps.overwrite(ctx, doc, f)) {
+            webView?.evaluateJavascript("caki.markSaved()", null)
+            toast(ctx, "Kaydedildi")
+            onDocChanged(doc.copy(size = f.length(), lastModified = System.currentTimeMillis()))
+            return true
+        }
+        val saved = FileOps.saveToDownloads(ctx, doc.name, "application/pdf", f)
+        webView?.evaluateJavascript("caki.markSaved()", null)
+        toast(ctx, "Özgün dosyaya yazılamadı; İndirilenler/Çakı klasörüne kaydedildi: ${saved.name}")
+        return true
+    }
+
+    BackHandler {
+        controller.run { if (isModified()) { askUnsaved = true } else { onBack() } }
+    }
+
+    ViewerScaffold(
+        doc = doc,
+        controller = controller,
+        busy = busy,
+        onBack = { controller.run { if (isModified()) { askUnsaved = true } else { onBack() } } },
+        onDocChanged = onDocChanged,
+        onDeleted = onDeleted,
+        share = {
+            val f = currentPdf()
+            FileOps.share(ctx, FileOps.providerUri(ctx, f), "application/pdf", doc.name)
+        },
+        print = { Printing.printPdf(activity, currentPdf(), doc.name) },
+        copySource = { currentPdf() },
+        topActions = {
+            IconButton(onClick = { controller.run("Kaydedilemedi") { save() } }) {
+                Icon(Icons.Default.Save, "Kaydet")
+            }
+        },
+    ) {
+        AndroidView(
+            modifier = Modifier.fillMaxSize().imePadding(),
+            factory = { c ->
+                WebView(c).apply {
+                    layoutParams = ViewGroup.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+                    )
+                    applyCakiSettings(javaScript = true, zoom = false)
+                    addJavascriptInterface(bridge, "CakiAndroid")
+                    webViewClient = CakiWebViewClient(c.applicationContext)
+                    webChromeClient = FileChooserChrome { types, cb ->
+                        pendingChooser?.onReceiveValue(null)
+                        pendingChooser = cb
+                        chooser.launch(types)
+                    }
+                    loadUrl(DocServer.pdfViewerUrl(token, doc))
+                    webView = this
+                }
+            },
+        )
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            webView?.destroy()
+            webView = null
+        }
+    }
+
+    if (askUnsaved) {
+        AlertDialog(
+            onDismissRequest = { askUnsaved = false },
+            title = { Text("Değişiklikler kaydedilsin mi?") },
+            text = { Text("Formda ya da belgede kaydedilmemiş değişiklikler var.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    askUnsaved = false
+                    controller.run("Kaydedilemedi") { if (save()) onBack() }
+                }) { Text("Kaydet") }
+            },
+            dismissButton = {
+                TextButton(onClick = { askUnsaved = false; onBack() }) { Text("Kaydetme") }
+            },
+        )
+    }
+}
