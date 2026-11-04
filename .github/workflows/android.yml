@@ -80,6 +80,19 @@ jobs:
       - name: APK adını düzenle
         run: cp app/build/outputs/apk/release/app-release.apk Caki.apk
 
+      # Görüntüleyicilerin çalışması için şart olan dosyalar APK'da mı? (bir kez .gitignore yüzünden eksik kaldı)
+      - name: APK içeriğini doğrula
+        run: |
+          missing=0
+          for f in assets/pdfjs/build/pdf.mjs assets/pdfjs/build/pdf.worker.mjs assets/pdfjs/build/pdf.sandbox.mjs \
+                   assets/pdfjs/web/viewer.html assets/pdfjs/web/viewer.mjs assets/pdfjs/web/caki.js \
+                   assets/pdfjs/web/caki-worker.mjs assets/pdfjs/web/caki/pdf-lib.min.js \
+                   assets/pdfjs/web/caki/LiberationSans-Regular.ttf assets/pdfjs/web/locale/tr/viewer.ftl \
+                   assets/viewers/doc.html assets/viewers/mammoth.browser.min.js assets/viewers/xlsx.full.min.js; do
+            if ! unzip -l Caki.apk "$f" > /dev/null 2>&1; then echo "EKSİK: $f"; missing=1; fi
+          done
+          exit $missing
+
       - uses: actions/upload-artifact@v4
         with:
           name: Caki-apk

@@ -84,16 +84,6 @@
                 <data android:pathPattern=".*\\..*\\.pdf" />
                 <data android:pathPattern=".*\\.PDF" />
             </intent-filter>
-            <!-- Her türlü dosyayı "Birlikte aç" listesinde göster -->
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <action android:name="android.intent.action.EDIT" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="content" />
-                <data android:scheme="file" />
-                <data android:mimeType="*/*" />
-            </intent-filter>
             <!-- Bazı uygulamalar MIME türü olmadan gönderir -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

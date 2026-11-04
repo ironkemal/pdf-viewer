@@ -39,6 +39,9 @@ open class CakiWebViewClient(private val context: Context) : WebViewClient() {
 class FileChooserChrome(
     private val launch: (mimeTypes: Array<String>, callback: ValueCallback<Array<Uri>>) -> Unit,
 ) : WebChromeClient() {
+    /** Son JS hataları (tanılama için). */
+    val errors: MutableList<String> = java.util.Collections.synchronizedList(mutableListOf())
+
     override fun onShowFileChooser(
         webView: WebView,
         filePathCallback: ValueCallback<Array<Uri>>,
@@ -54,6 +57,10 @@ class FileChooserChrome(
     }
 
     override fun onConsoleMessage(message: android.webkit.ConsoleMessage): Boolean {
+        if (message.messageLevel() == android.webkit.ConsoleMessage.MessageLevel.ERROR) {
+            errors.add("${message.message()} (${message.sourceId().substringAfterLast('/')}:${message.lineNumber()})")
+            while (errors.size > 5) errors.removeAt(0)
+        }
         android.util.Log.d("Caki/js", "${message.messageLevel()}: ${message.message()} (${message.sourceId()}:${message.lineNumber()})")
         return true
     }
@@ -83,32 +90,40 @@ suspend fun WebView.evalJs(script: String): String = suspendCancellableCoroutine
     evaluateJavascript(script) { result -> if (cont.isActive) cont.resume(result ?: "null") }
 }
 
+/** WebView'a sunulan belge: DocServer jetonu ve okunabilir yerel dosya. */
+class Served(val token: String, val file: java.io.File)
+
 /**
  * WebView'a sunulacak belge. Gerçek dosya yolu okunabiliyorsa doğrudan o; değilse
  * (WhatsApp, Dosyalar, Drive vb. sağlayıcılar) içerik önce önbelleğe kopyalanır.
- * Böylece sağlayıcı akışının WebView'ın arka plan iş parçacığında açılmasına bağımlı kalmayız.
  * Hata olursa [onError] çağrılır ve null kalır.
  */
 @androidx.compose.runtime.Composable
-fun rememberServedToken(doc: com.ironkemal.caki.Doc, onError: (String) -> Unit): String? {
+fun rememberServed(doc: com.ironkemal.caki.Doc, onError: (String) -> Unit): Served? {
     val ctx = androidx.compose.ui.platform.LocalContext.current
-    var token by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    var served by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Served?>(null) }
     androidx.compose.runtime.LaunchedEffect(Unit) {
         try {
             val f = doc.file
-            val served = if (f != null && f.canRead()) {
-                doc
+            served = if (f != null && f.canRead()) {
+                Served(DocServer.register(doc), f)
             } else {
                 val copy = com.ironkemal.caki.FileOps.cacheCopy(ctx, doc)
                 if (copy.length() == 0L) throw IllegalStateException("Dosya boş ya da okunamadı (0 bayt)")
-                doc.copy(uri = Uri.fromFile(copy), file = null, size = copy.length())
+                Served(DocServer.register(doc.copy(uri = Uri.fromFile(copy), file = null, size = copy.length())), copy)
             }
-            token = DocServer.register(served)
         } catch (e: SecurityException) {
             onError("Bu dosyayı okuma izni yok. Dosyayı gönderen uygulamadan yeniden açmayı deneyin.")
         } catch (e: Exception) {
             onError("Dosya okunamadı: ${e.message ?: e.javaClass.simpleName}")
         }
     }
-    return token
+    return served
+}
+
+/** Cihazdaki WebView (Chrome) sürümü; tanılama mesajları için. */
+fun webViewVersion(): String = try {
+    WebView.getCurrentWebViewPackage()?.let { "${it.packageName} ${it.versionName}" } ?: "bilinmiyor"
+} catch (_: Exception) {
+    "bilinmiyor"
 }

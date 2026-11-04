@@ -11,6 +11,14 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Save
@@ -110,15 +118,22 @@ class PdfJsBridge(private val cacheDir: File) {
     }
 }
 
+/** pdf.js durumu: noapp (betikler çalışmadı) / loading / nopaint (sayfa çizilmedi) / ok. */
+private const val PDFJS_STATE_JS = """(function(){var a=window.PDFViewerApplication;if(!a||!a.initialized&&!a.pdfDocument)return 'noapp';
+if(!a.pdfDocument)return 'loading';if(!(a.pagesCount>0))return 'loading';
+return document.querySelector('.page canvas, .page .canvasWrapper img')?'ok':'nopaint';})()"""
+
 @Composable
 fun PdfViewer(doc: Doc, onBack: () -> Unit, onDocChanged: (Doc) -> Unit, onDeleted: () -> Unit) {
     val ctx = LocalContext.current
     val activity = ctx as Activity
     val (controller, busy) = rememberViewerController()
     var loadError by remember { mutableStateOf<String?>(null) }
-    val token = rememberServedToken(doc) { loadError = it }
+    val served = rememberServed(doc) { loadError = it }
+    /** pdf.js açılamadıysa nedeni; o zaman belge yerleşik çiziciyle gösterilir. */
+    var fallbackReason by remember { mutableStateOf<String?>(null) }
     val bridge = remember { PdfJsBridge(ctx.cacheDir) }
-    bridge.onLoadErrorListener = { loadError = it }
+    bridge.onLoadErrorListener = { msg -> if (fallbackReason == null) fallbackReason = "PDF.js hatası: $msg" }
     var webView by remember { mutableStateOf<WebView?>(null) }
     var askUnsaved by remember { mutableStateOf(false) }
 
@@ -126,6 +141,34 @@ fun PdfViewer(doc: Doc, onBack: () -> Unit, onDocChanged: (Doc) -> Unit, onDelet
     val chooser = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         pendingChooser?.onReceiveValue(if (uri != null) arrayOf(uri) else null)
         pendingChooser = null
+    }
+    val chrome = remember {
+        FileChooserChrome { types, cb ->
+            pendingChooser?.onReceiveValue(null)
+            pendingChooser = cb
+            chooser.launch(types)
+        }
+    }
+
+    // Bekçi: pdf.js belli sürede açılıp sayfa çizmezse yerleşik görüntüleyiciye geç ve nedenini göster.
+    LaunchedEffect(served) {
+        if (served == null) return@LaunchedEffect
+        var waited = 0
+        while (fallbackReason == null && loadError == null) {
+            delay(1000)
+            waited++
+            val state = webView?.evalJs(PDFJS_STATE_JS)?.trim('"') ?: "webview-yok"
+            val giveUp = when (state) {
+                "ok" -> return@LaunchedEffect
+                "loading" -> false // parola soruluyor olabilir; pdf.js kendi hatasını bildirir
+                "nopaint" -> waited >= 20
+                else -> waited >= 12 // "noapp": pdf.js betikleri hiç çalışmadı
+            }
+            if (giveUp) {
+                val errs = chrome.errors.joinToString("\n").ifEmpty { "-" }
+                fallbackReason = "Düzenleme görünümü başlatılamadı (durum: $state, ${webViewVersion()}).\n$errs"
+            }
+        }
     }
 
     suspend fun isModified(): Boolean = webView?.evalJs("window.caki && caki.isModified()") == "true"
@@ -181,9 +224,23 @@ fun PdfViewer(doc: Doc, onBack: () -> Unit, onDocChanged: (Doc) -> Unit, onDelet
             }
         },
     ) {
+        val reason = fallbackReason
         if (loadError != null) {
             LoadErrorPanel(loadError!!, doc)
-        } else if (token != null) AndroidView(
+        } else if (served != null && reason != null) {
+            Column(Modifier.fillMaxSize()) {
+                Surface(color = MaterialTheme.colorScheme.errorContainer, modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                        Text(
+                            "Basit görünüm: form doldurma/çizim bu modda yok. Paylaş ve yazdır çalışır.",
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                        Text(reason, style = MaterialTheme.typography.bodySmall, maxLines = 6)
+                    }
+                }
+                NativePdfView(served.file, Modifier.weight(1f)) { loadError = it }
+            }
+        } else if (served != null) AndroidView(
             modifier = Modifier.fillMaxSize().imePadding(),
             factory = { c ->
                 WebView(c).apply {
@@ -193,12 +250,8 @@ fun PdfViewer(doc: Doc, onBack: () -> Unit, onDocChanged: (Doc) -> Unit, onDelet
                     applyCakiSettings(javaScript = true, zoom = false)
                     addJavascriptInterface(bridge, "CakiAndroid")
                     webViewClient = CakiWebViewClient(c.applicationContext)
-                    webChromeClient = FileChooserChrome { types, cb ->
-                        pendingChooser?.onReceiveValue(null)
-                        pendingChooser = cb
-                        chooser.launch(types)
-                    }
-                    loadUrl(DocServer.pdfViewerUrl(token, doc))
+                    webChromeClient = chrome
+                    loadUrl(DocServer.pdfViewerUrl(served.token, doc))
                     webView = this
                 }
             },

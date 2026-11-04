@@ -33,7 +33,7 @@ fun WebDocViewer(
     val activity = ctx as Activity
     val (controller, busy) = rememberViewerController()
     var loadError by remember { mutableStateOf<String?>(null) }
-    val token = rememberServedToken(doc) { loadError = it }
+    val token = rememberServed(doc) { loadError = it }?.token
     var webView by remember { mutableStateOf<WebView?>(null) }
 
     val url = if (token == null) null else when (kind) {

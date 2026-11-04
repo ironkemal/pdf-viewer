@@ -34,5 +34,11 @@ video/ses, ZIP. Her dosyada: paylaş, yazdır, yeniden adlandır, sil, kopyasın
   Playwright'ta `window.Worker` sayacıyla "Worker oluşturuldu: 0" doğrulanır.
 - Dosya sağlayıcılarından (content://) gelen belgeler önce önbelleğe kopyalanıp oradan sunulur (`rememberServedToken`).
 - Yükleme hataları `CakiAndroid.onLoadError` ile ekranda gösterilir; JS konsolu logcat'te `Caki/js` etiketiyle.
-- "Birlikte aç" listesinde doğrudan görünmek için manifestte `*/*` yanında açık MIME türleri de bildirilmeli.
+- DİKKAT: `.gitignore`'da çıplak `build/` yazma — `assets/pdfjs/build/` (pdf.mjs, pdf.worker.mjs) git'e girmemişti,
+  APK'da pdf.js çekirdeği yoktu ve PDF'ler boş görünüyordu. Artık `/build/`, `/app/build/`; CI "APK içeriğini doğrula"
+  adımı kritik varlıkları kontrol eder. Yayınlanan APK'yı incelemek: `gh api -H "Accept: application/octet-stream"
+  repos/ironkemal/pdf-viewer/releases/assets/<id> > Caki.apk && unzip -l Caki.apk` (`gh release download` GraphQL kullanır, engelli).
+- PdfViewer'da bekçi: pdf.js ~12 sn'de başlamazsa (`noapp`) ya da sayfa çizmezse Android `PdfRenderer` ile salt-okunur
+  görünüme geçer ve nedeni (WebView sürümü + JS hataları) ekranda yazar.
+- Manifestte `*/*` VIEW filtresi kaldırıldı: APK kurulumunda da Çakı öneriliyordu. Açık MIME listesi kullanılıyor.
 - İmza anahtarını (keystore + şifre) repoya commit'lemek oturumun güvenlik denetimince engellendi.
