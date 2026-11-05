@@ -133,3 +133,22 @@
   white-space: nowrap;
 }
 #cakiHint.gone { opacity: 0; }
+
+/* İmza çizim alanı: parmak hareketi kaydırma/yakınlaştırma sayılıp çizgi kesilmesin (pointercancel). */
+#addSignatureDrawContainer > svg,
+#addSignatureDrawContainer > span {
+  touch-action: none;
+}
+
+/* İmza menüsü düğmeye sağdan hizalanıyor; dar ekranda sol kenardan taşıp "Yeni imza ekle" kesiliyordu. */
+@media all and (max-width: 600px) {
+  #editorSignatureParamsToolbar {
+    position: fixed !important;
+    left: 8px !important;
+    right: auto !important;
+    top: 56px !important;
+    max-width: calc(100vw - 16px);
+  }
+  #editorSignatureParamsToolbar::before,
+  #editorSignatureParamsToolbar::after { display: none; }
+}

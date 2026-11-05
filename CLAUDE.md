@@ -28,6 +28,10 @@ video/ses, ZIP. Her dosyada: paylaş, yazdır, yeniden adlandır, sil, kopyasın
     telefon için yeniden stillenmiş araç çubuğu (≤600px'te yakınlaştırma düğmeleri gizli, 360px'e sığar) ve alt
     düzenleme çubuğu `#cakiEditBar` (Geri al / Yinele / Sil / Bitti → pdf.js `editingaction` olayları;
     durum `annotationeditorstateschanged`'den; test için `caki.editState()`)
+  - `web/viewer.mjs` yamalı (`CAKI:` yorumlarıyla işaretli; pdf.js güncellenirse yeniden uygula): imza çizim
+    penceresi her vuruşu ayrı `<path>`'e yazar, `d`'yi kare başına günceller, birleştirilmiş dokunuş noktalarını
+    alır ve `pointercancel`'i işler. `caki.css`'te çizim alanına `touch-action: none` (yoksa Android parmak
+    hareketini kaydırma sayıp çizgiyi kesiyordu) ve dar ekranda imza menüsü sola taşmasın diye sabit konum.
   - `web/caki/`: pdf-lib + fontkit + Liberation Sans. Kaydederken WinAnsi dışı karakter (ğ, ş, ı, İ…) varsa
     form alanı ve FreeText görünümleri gömülü fontla yeniden üretilir (yoksa diğer okuyucularda harfler düşüyor).
 - `app/src/main/assets/viewers/doc.html` — mammoth (docx), SheetJS 0.18.5 (xlsx/xls/ods/csv), düz metin
