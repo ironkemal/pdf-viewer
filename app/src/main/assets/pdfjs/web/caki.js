@@ -101,7 +101,7 @@
 
     app.eventBus.on("annotationeditormodechanged", function (e) {
       state.mode = e.mode > 0 ? e.mode : 0;
-      showHint(state.mode);
+      if (quietHint) quietHint = false; else showHint(state.mode);
       render();
     });
     app.eventBus.on("annotationeditorstateschanged", function (e) {
@@ -112,6 +112,95 @@
       render();
     });
     window.caki.editState = function () { return JSON.stringify(state); };
+    setupTapToType(app, state);
+  }
+
+  // --- Dokun-yaz: form olmayan PDF'de boş bir yere dokununca orada metin kutusu açılır -------
+  // Önce "T" aracını seçmek gerekmez. Bağlantılara, form alanlarına, var olan kutulara ve
+  // metin seçimine dokunulduğunda devreye girmez; kaydırma/yakınlaştırma "click" üretmediği için etkilenmez.
+  var quietHint = false;
+  var FREETEXT = 3;
+  function setupTapToType(app, state) {
+    var enabled = false;
+    function check() {
+      enabled = false;
+      var pdf = app.pdfDocument;
+      if (!pdf) return;
+      Promise.resolve(pdf.getFieldObjects()).then(function (fields) {
+        enabled = !fields || Object.keys(fields).length === 0;
+      }, function () { enabled = true; });
+    }
+    app.eventBus.on("documentloaded", check);
+    if (app.pdfDocument) check();
+    window.caki.tapToType = function () { return enabled; };
+
+    var BLOCK = ".annotationLayer a, .annotationLayer section, .annotationEditorLayer > div, " +
+      ".editToolbar, .popup, #cakiEditBar, #toolbarContainer, .doorHanger, .doorHangerRight, dialog";
+    var container = document.getElementById("viewerContainer");
+    container.addEventListener("click", function (e) {
+      if (!enabled || state.mode !== 0 || e.button !== 0) return;
+      var sel = window.getSelection();
+      if (sel && !sel.isCollapsed && String(sel).trim()) return;
+      var pageDiv = e.target.closest && e.target.closest(".page");
+      if (!pageDiv) return;
+      var stack = document.elementsFromPoint(e.clientX, e.clientY);
+      for (var i = 0; i < stack.length; i++) {
+        if (stack[i].closest(BLOCK)) return;
+        if (stack[i] === pageDiv) break;
+      }
+      var pageNumber = +pageDiv.dataset.pageNumber;
+      var pageView = app.pdfViewer.getPageView(pageNumber - 1);
+      if (!pageView) return;
+      var x = e.clientX, y = e.clientY;
+      // Var olan bir metin kutusuna dokunulduysa yenisini açma, onu düzenlemeye aç.
+      // (Düzenleme kipi kapalıyken kutular dokunuş almadığı için konuma bakıyoruz.)
+      var existing = null;
+      pageDiv.querySelectorAll(".annotationEditorLayer > div").forEach(function (el) {
+        var r = el.getBoundingClientRect();
+        if (x >= r.left - 6 && x <= r.right + 6 && y >= r.top - 6 && y <= r.bottom + 6) existing = el;
+      });
+      if (existing && !existing.classList.contains("freeTextEditor")) return;
+      quietHint = true;
+      var done = false;
+      function onMode(ev) {
+        if (done || ev.mode !== FREETEXT) return;
+        done = true;
+        app.eventBus.off("annotationeditormodechanged", onMode);
+        // Katman mod değişiminde etkinleşiyor; bir kare bekle
+        requestAnimationFrame(function () {
+          // Renk/Boyut paneli kendiliğinden açılıp sayfayı kapatmasın (araç düğmesinden açılabilir)
+          var params = document.getElementById("editorFreeTextParamsToolbar");
+          var btn = document.getElementById("editorFreeTextButton");
+          if (params && !params.classList.contains("hidden")) {
+            params.classList.add("hidden");
+            if (btn) btn.setAttribute("aria-expanded", "false");
+          }
+          if (existing) {
+            existing.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, clientX: x, clientY: y }));
+            setTimeout(function () { // imleci metnin sonuna koy
+              var t = existing.querySelector(".internal");
+              if (!t || document.activeElement !== t) return;
+              var range = document.createRange();
+              range.selectNodeContents(t); range.collapse(false);
+              var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+            }, 0);
+          }
+          else addTextAt(pageView, x, y);
+        });
+      }
+      app.eventBus.on("annotationeditormodechanged", onMode);
+      app.eventBus.dispatch("switchannotationeditormode", { source: window, mode: FREETEXT });
+      setTimeout(function () { if (!done) { done = true; quietHint = false; app.eventBus.off("annotationeditormodechanged", onMode); } }, 2000);
+    });
+  }
+
+  function addTextAt(pageView, clientX, clientY) {
+    var layer = pageView.annotationEditorLayer && pageView.annotationEditorLayer.annotationEditorLayer;
+    if (!layer || !layer.div) return;
+    var r = layer.div.getBoundingClientRect();
+    // Gerçek bir dokunuşun offsetX/offsetY'si gibi (katman div'i döndürülmez; döndürmeyi editör yapar)
+    var ox = clientX - r.left, oy = clientY - r.top;
+    layer.createAndAddNewEditor({ offsetX: ox, offsetY: oy }, false);
   }
 
   function watchLoading() {

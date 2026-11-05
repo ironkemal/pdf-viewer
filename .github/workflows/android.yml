@@ -88,7 +88,9 @@ jobs:
                    assets/pdfjs/web/viewer.html assets/pdfjs/web/viewer.mjs assets/pdfjs/web/caki.js \
                    assets/pdfjs/web/caki-worker.mjs assets/pdfjs/web/caki/pdf-lib.min.js \
                    assets/pdfjs/web/caki/LiberationSans-Regular.ttf assets/pdfjs/web/locale/tr/viewer.ftl \
-                   assets/viewers/doc.html assets/viewers/mammoth.browser.min.js assets/viewers/xlsx.full.min.js; do
+                   assets/viewers/doc.html assets/viewers/mammoth.browser.min.js assets/viewers/xlsx.full.min.js \
+                   assets/viewers/docx-preview.min.js assets/viewers/jszip.min.js assets/viewers/html-to-image.js \
+                   assets/viewers/fonts/Carlito-Regular.woff2; do
             if ! unzip -l InfinityFile.apk "$f" > /dev/null 2>&1; then echo "EKSİK: $f"; missing=1; fi
           done
           exit $missing

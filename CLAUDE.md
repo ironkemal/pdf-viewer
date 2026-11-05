@@ -34,7 +34,18 @@ video/ses, ZIP. Her dosyada: paylaş, yazdır, yeniden adlandır, sil, kopyasın
     hareketini kaydırma sayıp çizgiyi kesiyordu) ve dar ekranda imza menüsü sola taşmasın diye sabit konum.
   - `web/caki/`: pdf-lib + fontkit + Liberation Sans. Kaydederken WinAnsi dışı karakter (ğ, ş, ı, İ…) varsa
     form alanı ve FreeText görünümleri gömülü fontla yeniden üretilir (yoksa diğer okuyucularda harfler düşüyor).
-- `app/src/main/assets/viewers/doc.html` — mammoth (docx), SheetJS 0.18.5 (xlsx/xls/ods/csv), düz metin
+- `app/src/main/assets/viewers/doc.html` — Word: docx-preview 0.3.7 (+ jszip) ile sayfa sayfa birebir görünüm
+  (başarısızsa mammoth düz görünümüne düşer), SheetJS 0.18.5 (xlsx/xls/ods/csv), düz metin
+  - Word ayrıntıları: Word'ün sayfa sonu işareti yoksa taşan sayfalar paragraf/tablo satırından bölünür (`paginate`);
+    docx-preview'ın belge varsayılan yazı tipini `span`a yazması paragraf stilini eziyordu → `demoteRunDefaults`;
+    sayfalar CSS `zoom` ile ekrana sığdırılır. Calibri/Cambria/Times/Arial yerine ölçüsü aynı açık fontlar
+    `viewers/fonts/` (Carlito, Caladea, Liberation; Latin+Türkçe alt kümesi woff2).
+  - "PDF olarak düzenle" (WebDocViewer, kalem simgesi): `cakiDoc.exportPdf(id)` sayfaları html-to-image ile
+    ~200 dpi JPEG'e çevirip pdf-lib ile PDF yapar (metin seçilemez, görüntü birebir), `PdfJsBridge` ile Android'e
+    gönderilir → İndirilenler/Infinity File/<ad>.pdf → PDF düzenleyicide açılır. Özgün .docx değişmez.
+- PDF dokun-yaz (`caki.js` `setupTapToType`): form alanı olmayan PDF'de, düzenleme kipi kapalıyken boş yere
+  dokununca FreeText kipine geçilip orada metin kutusu açılır; var olan kutuya dokunulursa o düzenlenir.
+  Bağlantı/form/imza/resim üzerinde ve metin seçiliyken devreye girmez. Test: `caki.tapToType()`.
 - İmza anahtarı repoda değil: CI `CAKI_KEYSTORE_B64`/`CAKI_KEYSTORE_PASSWORD` gizli değişkenlerini, yoksa
   Actions önbelleğindeki (`caki-signing-v1`) üretilmiş anahtarı kullanır. Önbellek 7 gün kullanılmazsa
   silinir → imza değişir, eski uygulama kaldırılıp yeni APK kurulmalı.
