@@ -46,6 +46,10 @@ video/ses, ZIP. Her dosyada: paylaş, yazdır, yeniden adlandır, sil, kopyasın
 - PDF dokun-yaz (`caki.js` `setupTapToType`): form alanı olmayan PDF'de, düzenleme kipi kapalıyken boş yere
   dokununca FreeText kipine geçilip orada metin kutusu açılır; var olan kutuya dokunulursa o düzenlenir.
   Bağlantı/form/imza/resim üzerinde ve metin seçiliyken devreye girmez. Test: `caki.tapToType()`.
+- Metin kutusu araç çubuğu (`caki.js` `setupTextBar`, Sejda tarzı): seçili FreeText kutusunun üstünde
+  Taşı tutamağı / A− / A+ / renk / Sil. Taşıma pdf.js'in `uiManager.setUpDragSession` → `dragSelectedEditors` →
+  `endDragSession` akışıyla (geri alınabilir, yazarken de çalışır); uiManager = `pdfViewer._layerProperties
+  .annotationEditorUIManager`. Boyut/renk `switchannotationeditorparams` (11/12) ile. Varsayılan yazı 14 pt.
 - İmza anahtarı repoda değil: CI `CAKI_KEYSTORE_B64`/`CAKI_KEYSTORE_PASSWORD` gizli değişkenlerini, yoksa
   Actions önbelleğindeki (`caki-signing-v1`) üretilmiş anahtarı kullanır. Önbellek 7 gün kullanılmazsa
   silinir → imza değişir, eski uygulama kaldırılıp yeni APK kurulmalı.

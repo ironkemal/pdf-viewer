@@ -113,6 +113,150 @@
     });
     window.caki.editState = function () { return JSON.stringify(state); };
     setupTapToType(app, state);
+    setupTextBar(app, action);
+  }
+
+  // --- Metin kutusu araç çubuğu (Sejda tarzı) ----------------------------------------------
+  // Seçili metin kutusunun üstünde: Taşı tutamağı, yazı küçült/büyüt, renk, sil. pdf.js kutuyu
+  // yalnızca yazma modu dışındayken ve fareyle rahat sürüklüyor; tutamak yazarken de, parmakla da çalışır.
+  var TEXT_ICONS = {
+    move: '<svg viewBox="0 0 24 24"><path d="M10 9h4V6h3l-5-5-5 5h3v3zm-1 1H6V7l-5 5 5 5v-3h3v-4zm14 2-5-5v3h-3v4h3v3l5-5zm-9 3h-4v3H7l5 5 5-5h-3v-3z"/></svg>',
+    del: '<svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>'
+  };
+  var FREETEXT_SIZE = 11, FREETEXT_COLOR = 12;
+  var COLORS = ["#000000", "#1a56db", "#d32f2f", "#2e7d32", "#ffffff"];
+
+  function setupTextBar(app, action) {
+    function ui() { return app.pdfViewer && app.pdfViewer._layerProperties.annotationEditorUIManager; }
+    function editorOf(div) { var m = ui(); return m && m.getEditor(div.id); }
+    function props(ed) {
+      var out = {}; (ed.propertiesToUpdate || []).forEach(function (p) { out[p[0]] = p[1]; }); return out;
+    }
+    function setParam(type, value) {
+      app.eventBus.dispatch("switchannotationeditorparams", { source: window, type: type, value: value });
+    }
+    // Düğmeler yazılan metnin odağını çalmasın; pdf.js de kutuya dokunuldu sanmasın
+    function guard(el) {
+      ["pointerdown", "mousedown", "touchstart"].forEach(function (t) {
+        el.addEventListener(t, function (e) { e.stopPropagation(); if (t !== "touchstart") e.preventDefault(); });
+      });
+      ["click", "dblclick", "pointerup"].forEach(function (t) {
+        el.addEventListener(t, function (e) { e.stopPropagation(); });
+      });
+    }
+
+    function build(div) {
+      var bar = document.createElement("div");
+      bar.className = "cakiTextBar";
+      bar.innerHTML =
+        '<button type="button" class="move" aria-label="Taşı">' + TEXT_ICONS.move + '</button>' +
+        '<button type="button" class="smaller" aria-label="Yazıyı küçült">A<small>−</small></button>' +
+        '<button type="button" class="bigger" aria-label="Yazıyı büyüt">A<small>+</small></button>' +
+        '<button type="button" class="color" aria-label="Renk"><i></i></button>' +
+        '<button type="button" class="del" aria-label="Sil">' + TEXT_ICONS.del + '</button>' +
+        '<div class="swatches" hidden>' + COLORS.map(function (c) {
+          return '<button type="button" data-c="' + c + '" style="background:' + c + '"></button>';
+        }).join("") + '</div>';
+      guard(bar);
+      div.appendChild(bar);
+      var move = bar.querySelector(".move"), sw = bar.querySelector(".swatches");
+
+      // Taşı: pdf.js'in kendi sürükleme oturumu (geri al yığınına girer, sayfalar arası geçer)
+      move.addEventListener("pointerdown", function (e) {
+        var ed = editorOf(div), m = ui();
+        if (!ed || !m) return;
+        if (!ed.isSelected) m.setSelected(ed);
+        m.setUpDragSession();
+        move.setPointerCapture(e.pointerId);
+        var px = e.clientX, py = e.clientY, id = e.pointerId;
+        div.classList.add("cakiMoving");
+        function onMove(ev) {
+          if (ev.pointerId !== id) return;
+          ev.preventDefault();
+          var t = ed.screenToPageTranslation(ev.clientX - px, ev.clientY - py);
+          px = ev.clientX; py = ev.clientY;
+          m.dragSelectedEditors(t[0], t[1]);
+        }
+        function onEnd(ev) {
+          if (ev.pointerId !== id) return;
+          move.removeEventListener("pointermove", onMove);
+          move.removeEventListener("pointerup", onEnd);
+          move.removeEventListener("pointercancel", onEnd);
+          try { move.releasePointerCapture(id); } catch (x) {}
+          div.classList.remove("cakiMoving");
+          m.endDragSession();
+          place();
+        }
+        move.addEventListener("pointermove", onMove);
+        move.addEventListener("pointerup", onEnd);
+        move.addEventListener("pointercancel", onEnd);
+      });
+
+      function resize(delta) {
+        var ed = editorOf(div); if (!ed) return;
+        var size = props(ed)[FREETEXT_SIZE] || 10;
+        var step = size < 12 ? 1 : size < 30 ? 2 : 4;
+        setParam(FREETEXT_SIZE, Math.max(5, Math.min(100, size + delta * step)));
+      }
+      bar.querySelector(".smaller").addEventListener("click", function () { resize(-1); });
+      bar.querySelector(".bigger").addEventListener("click", function () { resize(1); });
+      bar.querySelector(".color").addEventListener("click", function () { sw.hidden = !sw.hidden; });
+      sw.addEventListener("click", function (e) {
+        var c = e.target.dataset && e.target.dataset.c; if (!c) return;
+        setParam(FREETEXT_COLOR, c);
+        sw.hidden = true;
+        paint();
+      });
+      bar.querySelector(".del").addEventListener("click", function () { action("delete"); });
+      function paint() {
+        var ed = editorOf(div);
+        bar.querySelector(".color i").style.background = (ed && props(ed)[FREETEXT_COLOR]) || "#000";
+      }
+      paint();
+      bar._paint = paint;
+    }
+
+    function scan(root) {
+      if (!root.querySelectorAll) return;
+      if (root.classList && root.classList.contains("freeTextEditor") && !root.querySelector(":scope > .cakiTextBar")) build(root);
+      root.querySelectorAll(".freeTextEditor").forEach(function (d) {
+        if (!d.querySelector(":scope > .cakiTextBar")) build(d);
+      });
+    }
+    var container = document.getElementById("viewerContainer");
+    new MutationObserver(function (list) {
+      list.forEach(function (m) { m.addedNodes.forEach(scan); });
+    }).observe(container, { childList: true, subtree: true });
+    scan(container);
+    // Kutu sayfanın üst kenarındaysa çubuğu alta al, ekranın sağından taşmasın; renk göstergesini güncel tut
+    function place() {
+      document.querySelectorAll(".freeTextEditor.selectedEditor > .cakiTextBar").forEach(function (bar) {
+        var div = bar.parentNode, page = div.closest(".page");
+        var dr = div.getBoundingClientRect();
+        bar.classList.toggle("below", dr.top - (page ? page.getBoundingClientRect().top : 0) < 56);
+        bar.style.left = "0px";
+        var r = bar.getBoundingClientRect(), vw = document.documentElement.clientWidth;
+        var shift = 0;
+        if (r.right > vw - 8) shift = vw - 8 - r.right;
+        if (r.left + shift < 8) shift = 8 - r.left;
+        bar.style.left = shift + "px";
+        if (bar._paint) bar._paint();
+      });
+    }
+    app.eventBus.on("annotationeditorstateschanged", function () { requestAnimationFrame(place); });
+    window.caki.placeTextBar = place;
+
+    // Varsayılan yazı boyutu 10 pt telefonda çok küçük; ilk metin kutusundan önce 14 pt yap
+    var defaultSet = false;
+    app.eventBus.on("annotationeditormodechanged", function (e) {
+      if (defaultSet || e.mode !== 3) return;
+      var m = ui();
+      if (!m || m.hasSelection) return;
+      defaultSet = true;
+      setParam(FREETEXT_SIZE, 14);
+      var slider = document.getElementById("editorFreeTextFontSize");
+      if (slider) slider.value = 14;
+    });
   }
 
   // --- Dokun-yaz: form olmayan PDF'de boş bir yere dokununca orada metin kutusu açılır -------
