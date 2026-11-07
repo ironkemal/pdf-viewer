@@ -167,7 +167,7 @@ fun ViewerScaffold(
                                 MenuItem("Yeniden adlandır", Icons.Default.DriveFileRenameOutline) {
                                     close(); renaming = true
                                 }
-                                MenuItem("Kopyasını kaydet…", Icons.Default.SaveAs) {
+                                MenuItem("Farklı kaydet (konum seç)…", Icons.Default.SaveAs) {
                                     close(); createDoc.launch(doc.name)
                                 }
                                 MenuItem("İndirilenler'e kaydet", Icons.Default.Download) {

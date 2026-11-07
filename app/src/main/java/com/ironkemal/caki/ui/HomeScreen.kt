@@ -44,6 +44,7 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
@@ -125,6 +126,8 @@ fun HomeScreen() {
 
     val actions = rememberFileActions { refresh++ }
     val scanner = rememberScanner { refresh++ }
+    var defaultsDialog by remember { mutableStateOf(false) }
+    var topMenu by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -141,6 +144,15 @@ fun HomeScreen() {
                                 if (!searching) { query = "" }
                             }) {
                                 Icon(if (searching) Icons.Default.Clear else Icons.Default.Search, "Ara")
+                            }
+                        }
+                        Box {
+                            IconButton(onClick = { topMenu = true }) { Icon(Icons.Default.MoreVert, "Diğer") }
+                            DropdownMenu(expanded = topMenu, onDismissRequest = { topMenu = false }) {
+                                DropdownMenuItem(
+                                    text = { Text("Varsayılan uygulama yap") },
+                                    onClick = { topMenu = false; defaultsDialog = true },
+                                )
                             }
                         }
                     },
@@ -169,15 +181,19 @@ fun HomeScreen() {
             )
         },
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
-            when (tab) {
-                0 -> if (hasAccess) DocumentsTab(refresh, query, actions) else PermissionCard()
-                1 -> RecentsTab(refresh, actions) { refresh++ }
-                2 -> if (hasAccess) FoldersTab(refresh, query, actions) else PermissionCard()
+        Column(Modifier.fillMaxSize().padding(padding)) {
+            DefaultAppBanner { defaultsDialog = true }
+            Box(Modifier.fillMaxWidth().weight(1f)) {
+                when (tab) {
+                    0 -> if (hasAccess) DocumentsTab(refresh, query, actions) else PermissionCard()
+                    1 -> RecentsTab(refresh, actions) { refresh++ }
+                    2 -> if (hasAccess) FoldersTab(refresh, query, actions) else PermissionCard()
+                }
             }
         }
     }
     FileActionsDialogs(actions)
+    if (defaultsDialog) DefaultAppsDialog { defaultsDialog = false }
 }
 
 @Composable

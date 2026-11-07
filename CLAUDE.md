@@ -11,6 +11,13 @@ video/ses, ZIP. Her dosyada: paylaş, yazdır, yeniden adlandır, sil, kopyasın
 - Son açılanlar: başka uygulamalardan geçici izinle gelen (kalıcı izin verilmeyen) content:// dosyaların
   `filesDir/recent-copies/` altında kopyası tutulur (≤100 MB); izin bitince paylaş/aç bu kopyayla yapılır
   (`Recents.docOf`). Listeden düşen kopyalar silinir.
+- Kaydetme hedefi: `ui/SaveAs.kt` (`rememberSaveAs()` → sistem "Farklı kaydet" / ACTION_CREATE_DOCUMENT). Tarama sonrası
+  "Konum seç…" ya da "Taramalar"; PDF/resim özgün dosyaya yazılamazsa ve "Kopya olarak / PDF'e dönüştür"de hedef sorulur.
+- Varsayılan uygulama: Android yeni uygulamayı "Birlikte aç"ta öne çıkarmaz, kendini varsayılan da yapamaz.
+  `DefaultApps.kt` + `ui/DefaultAppsUi.kt`: ana ekranda kart / ⋮ menü → tür başına durum; varsayılan yoksa
+  `cacheDir/default-probe/` altındaki boş deneme dosyasını ACTION_VIEW ile açıp sistem penceresinde "Her zaman"
+  seçtirir (ViewerActivity deneme dosyasını göstermez, sonucu toast'lar); başka uygulama varsayılansa onun
+  "Varsayılan olarak aç" ayarını açar.
 - Marka/reklam alanı kullanıcı tarafından başka oturumda eklenecek.
 
 ## Yapı

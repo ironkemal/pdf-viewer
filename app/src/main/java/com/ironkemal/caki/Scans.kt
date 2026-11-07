@@ -25,14 +25,25 @@ object Scans {
         "Tarama " + SimpleDateFormat("yyyy-MM-dd HH.mm", Locale("tr")).format(Date())
 
     /**
-     * Tarayıcının ürettiği PDF'i kalıcı yere kaydeder:
-     * izin varsa Belgeler/Çakı Taramalar, yoksa İndirilenler/Çakı Taramalar.
+     * Tarayıcının ürettiği PDF'i varsayılan yere kaydeder:
+     * izin varsa Belgeler/Infinity File Taramalar, yoksa İndirilenler/Infinity File Taramalar.
      */
-    suspend fun save(context: Context, source: Uri, rawName: String): Doc = withContext(Dispatchers.IO) {
+    fun pdfName(rawName: String): String {
         var name = FileOps.safeName(rawName.trim().ifEmpty { defaultName() })
         if (!name.endsWith(".pdf", ignoreCase = true)) name += ".pdf"
-        val tmp = FileOps.newTempFile(context, name)
+        return name
+    }
+
+    /** Tarama sonucunu (geçici adres) önbellekte bir dosyaya kopyalar. */
+    suspend fun toTemp(context: Context, source: Uri, rawName: String): File = withContext(Dispatchers.IO) {
+        val tmp = FileOps.newTempFile(context, pdfName(rawName))
         context.contentResolver.openInputStream(source)!!.use { i -> tmp.outputStream().use { i.copyTo(it) } }
+        tmp
+    }
+
+    suspend fun save(context: Context, source: Uri, rawName: String): Doc = withContext(Dispatchers.IO) {
+        val name = pdfName(rawName)
+        val tmp = toTemp(context, source, name)
         if (Storage.hasAllFilesAccess(context)) {
             @Suppress("DEPRECATION")
             val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), FOLDER)
