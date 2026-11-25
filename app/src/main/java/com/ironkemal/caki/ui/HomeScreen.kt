@@ -27,7 +27,22 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.ContentPaste
+import androidx.compose.material.icons.filled.CreateNewFolder
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DriveFileMove
+import androidx.compose.material.icons.filled.FolderZip
+import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.SelectAll
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.Surface
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.ui.graphics.Color
@@ -36,6 +51,7 @@ import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.Sort
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Visibility
@@ -98,6 +114,13 @@ fun HomeScreen() {
     var refresh by remember { mutableIntStateOf(0) }
     var searching by remember { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
+    var folderPath by rememberSaveable { mutableStateOf(Storage.root.absolutePath) }
+    val selection = remember { SelectionState() }
+    var refreshing by remember { mutableStateOf(false) }
+    LaunchedEffect(refreshing) {
+        if (refreshing) { refresh++; kotlinx.coroutines.delay(600); refreshing = false }
+    }
+    LaunchedEffect(tab) { selection.clear() }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -124,11 +147,14 @@ fun HomeScreen() {
     }
 
     val actions = rememberFileActions { refresh++ }
+    actions.navigateTo = { dir -> folderPath = dir.absolutePath; tab = 2 }
+    actions.clearSelection = { selection.clear() }
     val scanner = rememberScanner { refresh++ }
 
     Scaffold(
         topBar = {
-            Column {
+            if (selection.active) SelectionBar(selection, actions, tab, hasAccess, onRecentsRemoved = { refresh++ })
+            else Column {
                 TopAppBar(
                     title = { Text(com.ironkemal.caki.AppInfo.NAME) },
                     actions = {
@@ -162,22 +188,125 @@ fun HomeScreen() {
             }
         },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = { scanner.start() },
-                icon = { Icon(Icons.Default.DocumentScanner, null) },
-                text = { Text("Tara") },
-            )
+            if (!selection.active && actions.clipboard == null) {
+                ExtendedFloatingActionButton(
+                    onClick = { scanner.start() },
+                    icon = { Icon(Icons.Default.DocumentScanner, null) },
+                    text = { Text("Tara") },
+                )
+            }
+        },
+        bottomBar = {
+            actions.clipboard?.let { items ->
+                PasteBar(items.size, actions.clipboardMove, canPaste = tab == 2 && hasAccess,
+                    onCancel = { actions.clipboard = null },
+                    onPaste = { actions.paste(File(folderPath)) })
+            }
         },
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
+        PullToRefreshBox(
+            isRefreshing = refreshing,
+            onRefresh = { refreshing = true },
+            modifier = Modifier.fillMaxSize().padding(padding),
+        ) {
             when (tab) {
-                0 -> if (hasAccess) DocumentsTab(refresh, query, actions) else PermissionCard()
-                1 -> RecentsTab(refresh, actions) { refresh++ }
-                2 -> if (hasAccess) FoldersTab(refresh, query, actions) else PermissionCard()
+                0 -> if (hasAccess) DocumentsTab(refresh, query, actions, selection) else PermissionCard()
+                1 -> RecentsTab(refresh, actions, selection) { refresh++ }
+                2 -> if (hasAccess) FoldersTab(refresh, query, actions, selection, folderPath) { folderPath = it } else PermissionCard()
             }
         }
     }
+    // Seçim açıkken geri tuşu önce seçimi kapatır.
+    BackHandler(enabled = selection.active) { selection.clear() }
     FileActionsDialogs(actions)
+}
+
+@Composable
+private fun SelectionBar(
+    selection: SelectionState,
+    actions: FileActions,
+    tab: Int,
+    hasAccess: Boolean,
+    onRecentsRemoved: () -> Unit,
+) {
+    val ctx = LocalContext.current
+    var more by remember { mutableStateOf(false) }
+    val docs = selection.docs
+    val onlyFiles = docs.none { it.file?.isDirectory == true }
+    val favKeys = Favorites.keys.value
+    val allStarred = docs.all { Favorites.keyOf(it) in favKeys }
+    TopAppBar(
+        navigationIcon = {
+            IconButton(onClick = { selection.clear() }) { Icon(Icons.Default.Close, "Seçimi kapat") }
+        },
+        title = { Text("${selection.count} seçildi") },
+        actions = {
+            IconButton(onClick = { selection.selectAll() }) {
+                Icon(Icons.Default.SelectAll, if (selection.allSelected) "Seçimi kaldır" else "Tümünü seç")
+            }
+            if (onlyFiles) {
+                IconButton(onClick = { actions.shareMany(docs) }) { Icon(Icons.Default.Share, "Paylaş") }
+            }
+            if (tab != 1) {
+                IconButton(onClick = { actions.deleteManyTarget = docs }) { Icon(Icons.Default.Delete, "Sil") }
+            }
+            Box {
+                IconButton(onClick = { more = true }) { Icon(Icons.Default.MoreVert, "Diğer") }
+                DropdownMenu(expanded = more, onDismissRequest = { more = false }) {
+                    if (onlyFiles) {
+                        MenuItem(if (allStarred) "Yıldızı kaldır" else "Yıldızla",
+                            if (allStarred) Icons.Outlined.StarBorder else Icons.Filled.Star) {
+                            more = false; actions.setStarred(docs, !allStarred)
+                        }
+                    }
+                    if (hasAccess) {
+                        MenuItem("Kopyala…", Icons.Default.ContentCopy) { more = false; actions.startTransfer(docs, move = false) }
+                        if (docs.all { it.file != null }) {
+                            MenuItem("Taşı…", Icons.Default.DriveFileMove) { more = false; actions.startTransfer(docs, move = true) }
+                        }
+                    }
+                    MenuItem("ZIP olarak sıkıştır", Icons.Default.FolderZip) { more = false; actions.zipTarget = docs }
+                    if (docs.all { it.kind == FileKind.IMAGE }) {
+                        MenuItem("Resimleri PDF yap", Icons.Default.PictureAsPdf) { more = false; actions.imagesToPdf(docs) }
+                    }
+                    if (tab == 1) {
+                        MenuItem("Listeden kaldır", Icons.Default.Clear) {
+                            more = false
+                            Recents.removeAll(ctx, selection.keys)
+                            selection.clear()
+                            onRecentsRemoved()
+                        }
+                    }
+                    if (tab != 1 && docs.size == 1 && onlyFiles) {
+                        MenuItem("Bilgi", Icons.Default.Info) { more = false; actions.infoTarget = docs[0] }
+                    }
+                }
+            }
+        },
+    )
+}
+
+@Composable
+private fun PasteBar(count: Int, move: Boolean, canPaste: Boolean, onCancel: () -> Unit, onPaste: () -> Unit) {
+    Surface(tonalElevation = 3.dp, shadowElevation = 6.dp) {
+        Row(
+            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                (if (move) "$count öğe taşınacak" else "$count öğe kopyalanacak") +
+                    if (canPaste) "" else "\nKlasörler sekmesinde hedefi açın",
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = onCancel) { Text("Vazgeç") }
+            Button(onClick = onPaste, enabled = canPaste) {
+                Icon(Icons.Default.ContentPaste, null, Modifier.size(18.dp))
+                Spacer(Modifier.size(6.dp))
+                Text("Buraya yapıştır")
+            }
+        }
+    }
 }
 
 @Composable
@@ -227,18 +356,29 @@ private fun FileRow(
     menu: (@Composable androidx.compose.foundation.layout.ColumnScope.(close: () -> Unit) -> Unit)?,
     /** Yıldız anahtarı (dosya yolu ya da adres); null ise yıldız düğmesi gösterilmez. */
     starKey: String? = null,
+    /** Çoklu seçim: basılı tutunca başlar. null ise satır seçilemez. */
+    selectKey: String? = null,
+    selectDoc: Doc? = null,
+    selection: SelectionState? = null,
 ) {
     val ctx = LocalContext.current
     var open by remember { mutableStateOf(false) }
     val starred = starKey != null && starKey in Favorites.keys.value
+    val selectable = selection != null && selectKey != null && selectDoc != null
+    val selectMode = selection?.active == true
+    val selected = selectable && selection!!.isSelected(selectKey!!)
     ListItem(
         headlineContent = { Text(name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         supportingContent = { Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         leadingContent = {
-            if (kind == null) Icon(Icons.Default.Folder, null, tint = MaterialTheme.colorScheme.primary)
+            if (selected) Icon(Icons.Default.CheckCircle, "Seçili", tint = MaterialTheme.colorScheme.primary)
+            else if (kind == null) Icon(Icons.Default.Folder, null, tint = MaterialTheme.colorScheme.primary)
             else Icon(iconFor(kind), null, tint = colorFor(kind))
         },
-        trailingContent = if (menu == null && starKey == null) null else {
+        colors = if (selected) androidx.compose.material3.ListItemDefaults.colors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+        ) else androidx.compose.material3.ListItemDefaults.colors(),
+        trailingContent = if ((menu == null && starKey == null) || selectMode) null else {
             {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                 if (starKey != null) {
@@ -259,7 +399,19 @@ private fun FileRow(
                 }
             }
         },
-        modifier = Modifier.combinedClickable(onClick = onClick, onLongClick = { if (menu != null) { open = true } }),
+        modifier = Modifier.combinedClickable(
+            onClick = {
+                when {
+                    selectMode && selectable -> selection!!.toggle(selectKey!!, selectDoc!!)
+                    selectMode -> {} // seçilemeyen satır
+                    else -> onClick()
+                }
+            },
+            onLongClick = {
+                if (selectable) selection!!.toggle(selectKey!!, selectDoc!!)
+                else if (menu != null) open = true
+            },
+        ),
     )
     HorizontalDivider()
 }
@@ -272,7 +424,7 @@ private fun EmptyMessage(text: String) {
 }
 
 @Composable
-private fun RecentsTab(refresh: Int, actions: FileActions, onChanged: () -> Unit) {
+private fun RecentsTab(refresh: Int, actions: FileActions, selection: SelectionState, onChanged: () -> Unit) {
     val ctx = LocalContext.current
     var items by remember { mutableStateOf<List<RecentItem>>(emptyList()) }
     LaunchedEffect(refresh) { items = withContext(Dispatchers.IO) { Recents.list(ctx) } }
@@ -291,16 +443,21 @@ private fun RecentsTab(refresh: Int, actions: FileActions, onChanged: () -> Unit
     val favKeys = Favorites.keys.value
     fun keyOf(item: RecentItem) = item.path ?: item.uri
     val sorted = if (favKeys.isEmpty()) items else items.sortedBy { if (keyOf(it) in favKeys) 0 else 1 }
+    LaunchedEffect(sorted) { selection.visible = sorted.distinctBy { it.uri }.map { it.uri to docOf(it) } }
     LazyColumn(Modifier.fillMaxSize()) {
         items(sorted, key = { it.uri + it.openedAt }) { item ->
+            val itemDoc = remember(item) { docOf(item) }
             FileRow(
                 starKey = keyOf(item),
+                selectKey = item.uri,
+                selectDoc = itemDoc,
+                selection = selection,
                 name = item.name,
                 subtitle = Fmt.size(item.size) + " · " + Fmt.date(item.openedAt),
                 kind = FileKind.detect(item.name, item.mime),
-                onClick = { actions.open(docOf(item)) },
+                onClick = { actions.open(itemDoc) },
                 menu = { close ->
-                    FileMenuItems(docOf(item), actions, close)
+                    FileMenuItems(itemDoc, actions, close, showInFolder = true)
                     MenuItem("Listeden kaldır", Icons.Default.Clear) {
                         close()
                         Recents.remove(ctx, Uri.parse(item.uri))
@@ -327,7 +484,7 @@ private fun RecentsTab(refresh: Int, actions: FileActions, onChanged: () -> Unit
 }
 
 @Composable
-private fun DocumentsTab(refresh: Int, query: String, actions: FileActions) {
+private fun DocumentsTab(refresh: Int, query: String, actions: FileActions, selection: SelectionState) {
     val ctx = LocalContext.current
     var category by rememberSaveable { mutableStateOf(Category.DOCS) }
     var sort by rememberSaveable { mutableStateOf(SortOrder.NEWEST) }
@@ -388,6 +545,9 @@ private fun DocumentsTab(refresh: Int, query: String, actions: FileActions) {
             }
         }
         val list = entries
+        LaunchedEffect(list, favKeys) {
+            selection.visible = list?.starredFirst(favKeys)?.map { it.file.absolutePath to it.toDoc() } ?: emptyList()
+        }
         when {
             list == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
             list.isEmpty() -> EmptyMessage(
@@ -403,12 +563,15 @@ private fun DocumentsTab(refresh: Int, query: String, actions: FileActions) {
                     val doc = e.toDoc()
                     FileRow(
                         starKey = e.file.absolutePath,
+                        selectKey = e.file.absolutePath,
+                        selectDoc = doc,
+                        selection = selection,
                         name = e.name,
                         subtitle = Fmt.size(e.size) + " · " + Fmt.date(e.modified) + " · " +
                             (e.file.parentFile?.name ?: ""),
                         kind = e.kind,
                         onClick = { actions.open(doc) },
-                        menu = { close -> FileMenuItems(doc, actions, close) },
+                        menu = { close -> FileMenuItems(doc, actions, close, showInFolder = true) },
                     )
                 }
                 item { Spacer(Modifier.height(88.dp)) }
@@ -431,20 +594,31 @@ private fun shortcutsFor(root: File): List<Shortcut> = listOf(
     Shortcut("Ekran görüntüleri", File(root, "DCIM/Screenshots")),
 ).filter { it.dir.isDirectory }.distinctBy { it.label }
 
+private enum class FolderSort(val label: String) { NAME("Ada göre"), NEWEST("En yeni"), OLDEST("En eski"), LARGEST("En büyük") }
+
 @Composable
-private fun FoldersTab(refresh: Int, query: String, actions: FileActions) {
+private fun FoldersTab(
+    refresh: Int,
+    query: String,
+    actions: FileActions,
+    selection: SelectionState,
+    path: String,
+    onPathChange: (String) -> Unit,
+) {
     val root = Storage.root
-    var path by rememberSaveable { mutableStateOf(root.absolutePath) }
     var showHidden by rememberSaveable { mutableStateOf(false) }
+    var sort by rememberSaveable { mutableStateOf(FolderSort.NAME) }
+    var sortMenu by remember { mutableStateOf(false) }
     val dir = File(path)
     var entries by remember { mutableStateOf<List<FileEntry>?>(null) }
     LaunchedEffect(path, refresh, showHidden) {
         entries = withContext(Dispatchers.IO) { FileQueries.listDir(dir, showHidden) }
     }
+    LaunchedEffect(path) { selection.clear() }
 
     val shortcuts = remember { shortcutsFor(root) }
     val atRoot = dir.absolutePath == root.absolutePath || dir.parentFile == null
-    BackHandler(enabled = !atRoot) { path = dir.parentFile?.absolutePath ?: root.absolutePath }
+    BackHandler(enabled = !atRoot && !selection.active) { onPathChange(dir.parentFile?.absolutePath ?: root.absolutePath) }
 
     Column(Modifier.fillMaxSize()) {
         Row(
@@ -452,11 +626,11 @@ private fun FoldersTab(refresh: Int, query: String, actions: FileActions) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             shortcuts.forEach { s ->
-                AssistChip(onClick = { path = s.dir.absolutePath }, label = { Text(s.label) })
+                AssistChip(onClick = { onPathChange(s.dir.absolutePath) }, label = { Text(s.label) })
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp, end = 4.dp)) {
-            IconButton(onClick = { path = dir.parentFile?.absolutePath ?: path }, enabled = !atRoot) {
+            IconButton(onClick = { onPathChange(dir.parentFile?.absolutePath ?: path) }, enabled = !atRoot) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, "Üst klasör")
             }
             Text(
@@ -466,43 +640,75 @@ private fun FoldersTab(refresh: Int, query: String, actions: FileActions) {
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            IconButton(onClick = { showHidden = !showHidden }) {
-                Icon(if (showHidden) Icons.Default.Visibility else Icons.Default.VisibilityOff, "Gizli dosyalar")
+            IconButton(onClick = { actions.newFolderParent = dir }, enabled = dir.canWrite()) {
+                Icon(Icons.Default.CreateNewFolder, "Yeni klasör")
+            }
+            Box {
+                IconButton(onClick = { sortMenu = true }) { Icon(Icons.Default.Sort, "Sırala") }
+                DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
+                    FolderSort.entries.forEach { o ->
+                        androidx.compose.material3.DropdownMenuItem(
+                            text = { Text((if (o == sort) "✓ " else "") + o.label) },
+                            onClick = { sort = o; sortMenu = false },
+                        )
+                    }
+                    androidx.compose.material3.DropdownMenuItem(
+                        text = { Text((if (showHidden) "✓ " else "") + "Gizli dosyaları göster") },
+                        leadingIcon = { Icon(if (showHidden) Icons.Default.Visibility else Icons.Default.VisibilityOff, null) },
+                        onClick = { showHidden = !showHidden; sortMenu = false },
+                    )
+                }
             }
         }
         HorizontalDivider()
         val list = entries
+        val favKeys = Favorites.keys.value
+        val filtered = list?.let { l ->
+            val q = query.trim()
+            val base = if (q.isEmpty()) l else l.filter { it.name.contains(q, ignoreCase = true) }
+            val sorted = when (sort) {
+                FolderSort.NAME -> base
+                FolderSort.NEWEST -> base.sortedByDescending { it.modified }
+                FolderSort.OLDEST -> base.sortedBy { it.modified }
+                FolderSort.LARGEST -> base.sortedByDescending { it.size }
+            }
+            sorted.sortedBy { if (it.isDir) 0 else if (it.file.absolutePath in favKeys) 1 else 2 }
+        }
+        LaunchedEffect(filtered) {
+            selection.visible = filtered?.map { it.file.absolutePath to it.toDoc() } ?: emptyList()
+        }
         when {
-            list == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
-            else -> {
-                val favKeys = Favorites.keys.value
-                val filtered = (if (query.isBlank()) list else list.filter { it.name.contains(query.trim(), ignoreCase = true) })
-                    .sortedBy { if (it.isDir) 0 else if (it.file.absolutePath in favKeys) 1 else 2 }
-                if (filtered.isEmpty()) EmptyMessage("Klasör boş")
-                else LazyColumn(Modifier.fillMaxSize()) {
-                    items(filtered, key = { it.file.absolutePath }) { e ->
-                        if (e.isDir) {
-                            FileRow(
-                                name = e.name,
-                                subtitle = Fmt.date(e.modified),
-                                kind = null,
-                                onClick = { path = e.file.absolutePath },
-                                menu = null,
-                            )
-                        } else {
-                            val doc = e.toDoc()
-                            FileRow(
-                                starKey = e.file.absolutePath,
-                                name = e.name,
-                                subtitle = Fmt.size(e.size) + " · " + Fmt.date(e.modified),
-                                kind = e.kind,
-                                onClick = { actions.open(doc) },
-                                menu = { close -> FileMenuItems(doc, actions, close) },
-                            )
-                        }
+            filtered == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
+            filtered.isEmpty() -> EmptyMessage("Klasör boş")
+            else -> LazyColumn(Modifier.fillMaxSize()) {
+                items(filtered, key = { it.file.absolutePath }) { e ->
+                    val doc = e.toDoc()
+                    if (e.isDir) {
+                        FileRow(
+                            name = e.name,
+                            subtitle = Fmt.date(e.modified),
+                            kind = null,
+                            onClick = { onPathChange(e.file.absolutePath) },
+                            menu = { close -> FolderMenuItems(e.file, actions, close) },
+                            selectKey = e.file.absolutePath,
+                            selectDoc = doc,
+                            selection = selection,
+                        )
+                    } else {
+                        FileRow(
+                            starKey = e.file.absolutePath,
+                            selectKey = e.file.absolutePath,
+                            selectDoc = doc,
+                            selection = selection,
+                            name = e.name,
+                            subtitle = Fmt.size(e.size) + " · " + Fmt.date(e.modified),
+                            kind = e.kind,
+                            onClick = { actions.open(doc) },
+                            menu = { close -> FileMenuItems(doc, actions, close) },
+                        )
                     }
-                    item { Spacer(Modifier.height(72.dp)) }
                 }
+                item { Spacer(Modifier.height(72.dp)) }
             }
         }
     }

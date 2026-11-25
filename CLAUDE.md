@@ -11,6 +11,11 @@ video/ses, ZIP. Her dosyada: paylaş, yazdır, yeniden adlandır, sil, kopyasın
 - Son açılanlar: başka uygulamalardan geçici izinle gelen (kalıcı izin verilmeyen) content:// dosyaların
   `filesDir/recent-copies/` altında kopyası tutulur (≤100 MB); izin bitince paylaş/aç bu kopyayla yapılır
   (`Recents.docOf`). Listeden düşen kopyalar silinir.
+- Çoklu seçim (`ui/Selection.kt`): satıra basılı tutunca başlar; üstte seçim çubuğu (Tümünü seç, Paylaş →
+  `ACTION_SEND_MULTIPLE`, Sil, Yıldızla, Kopyala…/Taşı…, ZIP, resimleri PDF yap, listeden kaldır). Toplu işlemler
+  `BulkOps.kt`. Kopyala/Taşı "pano" mantığıyla: Klasörler sekmesine geçer, alttaki "Buraya yapıştır" çubuğu.
+  Klasörler: yeni klasör, sıralama, klasör yeniden adlandır/sil/kopya; ZIP'i klasöre çıkar; "Klasörde göster";
+  aşağı çekip yenileme. Geri tuşu önce seçimi kapatır.
 - Marka/reklam alanı kullanıcı tarafından başka oturumda eklenecek.
 
 ## Yapı

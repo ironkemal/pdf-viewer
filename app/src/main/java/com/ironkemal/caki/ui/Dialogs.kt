@@ -25,13 +25,22 @@ import androidx.compose.ui.unit.dp
 import com.ironkemal.caki.Doc
 
 @Composable
-fun RenameDialog(currentName: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
-    val baseLen = currentName.lastIndexOf('.').let { if (it > 0) it else currentName.length }
+fun RenameDialog(
+    currentName: String,
+    onDismiss: () -> Unit,
+    title: String = "Yeniden adlandır",
+    confirmLabel: String = "Kaydet",
+    /** false ise (klasörler) uzantı ayrı tutulmaz, tüm ad seçilir. */
+    keepExtension: Boolean = true,
+    onConfirm: (String) -> Unit,
+) {
+    val baseLen = if (!keepExtension) currentName.length
+    else currentName.lastIndexOf('.').let { if (it > 0) it else currentName.length }
     var value by remember { mutableStateOf(TextFieldValue(currentName, TextRange(0, baseLen))) }
     val focus = remember { FocusRequester() }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Yeniden adlandır") },
+        title = { Text(title) },
         text = {
             OutlinedTextField(
                 value = value,
@@ -43,7 +52,7 @@ fun RenameDialog(currentName: String, onDismiss: () -> Unit, onConfirm: (String)
             LaunchedEffect(Unit) { focus.requestFocus() }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(value.text) }, enabled = value.text.isNotBlank()) { Text("Kaydet") }
+            TextButton(onClick = { onConfirm(value.text) }, enabled = value.text.isNotBlank()) { Text(confirmLabel) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Vazgeç") } },
     )
