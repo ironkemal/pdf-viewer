@@ -40,7 +40,7 @@ object BulkOps {
         return target
     }
 
-    /** Ortak MIME türü: hepsi aynıysa o, aynı ana türdense "image/*" gibi, değilse "*\/*". */
+    /** Ortak MIME türü: hepsi aynıysa o, aynı ana türdense ör. image/(her biri), değilse her tür. */
     fun commonMime(mimes: List<String?>): String {
         val list = mimes.map { it ?: "*/*" }
         if (list.isEmpty()) return "*/*"
