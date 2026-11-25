@@ -65,6 +65,9 @@ class ViewerActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (DefaultApps.isProbe(this, intent)) {
+            DefaultApps.onProbeOpened(this, intent); finish(); return
+        }
         enableEdgeToEdge()
         Favorites.load(this)
         load(intent)
@@ -73,6 +76,9 @@ class ViewerActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (DefaultApps.isProbe(this, intent)) {
+            DefaultApps.onProbeOpened(this, intent); return
+        }
         setIntent(intent)
         docState.value = null
         kindOverride.value = null

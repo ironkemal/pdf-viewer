@@ -41,6 +41,7 @@ import com.ironkemal.caki.DocServer
 import com.ironkemal.caki.FileOps
 import com.ironkemal.caki.Printing
 import com.ironkemal.caki.ui.ViewerScaffold
+import com.ironkemal.caki.ui.rememberSaveAs
 import com.ironkemal.caki.ui.rememberViewerController
 import com.ironkemal.caki.ui.toast
 import kotlinx.coroutines.CompletableDeferred
@@ -136,6 +137,7 @@ fun PdfViewer(doc: Doc, onBack: () -> Unit, onDocChanged: (Doc) -> Unit, onDelet
     bridge.onLoadErrorListener = { msg -> if (fallbackReason == null) fallbackReason = "PDF.js hatası: $msg" }
     var webView by remember { mutableStateOf<WebView?>(null) }
     var askUnsaved by remember { mutableStateOf(false) }
+    val saveAs = rememberSaveAs()
 
     var pendingChooser by remember { mutableStateOf<ValueCallback<Array<Uri>>?>(null) }
     val chooser = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -195,9 +197,13 @@ fun PdfViewer(doc: Doc, onBack: () -> Unit, onDocChanged: (Doc) -> Unit, onDelet
             onDocChanged(doc.copy(size = f.length(), lastModified = System.currentTimeMillis()))
             return true
         }
-        val saved = FileOps.saveToDownloads(ctx, doc.name, "application/pdf", f)
+        // Özgün dosyaya yazılamıyor (başka uygulamaya ait): nereye kaydedileceğini sor.
+        toast(ctx, "Özgün dosyaya yazılamıyor; kaydedilecek yeri seçin")
+        val saved = saveAs.save(doc.name, "application/pdf", f) {
+            FileOps.saveToDownloads(ctx, doc.name, "application/pdf", f)
+        } ?: return false
         webView?.evaluateJavascript("caki.markSaved()", null)
-        toast(ctx, "Özgün dosyaya yazılamadı; İndirilenler/${com.ironkemal.caki.AppInfo.DOWNLOAD_DIR} klasörüne kaydedildi: ${saved.name}")
+        toast(ctx, "Kaydedildi: ${saved.name}")
         return true
     }
 

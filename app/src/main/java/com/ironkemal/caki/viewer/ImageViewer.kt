@@ -82,6 +82,7 @@ import com.ironkemal.caki.Printing
 import com.ironkemal.caki.ViewerActivity
 import com.ironkemal.caki.ui.MenuItem
 import com.ironkemal.caki.ui.ViewerScaffold
+import com.ironkemal.caki.ui.rememberSaveAs
 import com.ironkemal.caki.ui.rememberViewerController
 import com.ironkemal.caki.ui.toast
 import kotlinx.coroutines.Dispatchers
@@ -109,6 +110,7 @@ fun ImageViewer(doc: Doc, onBack: () -> Unit, onDocChanged: (Doc) -> Unit, onDel
     val activity = ctx as Activity
     val density = LocalDensity.current.density
     val (controller, busy) = rememberViewerController()
+    val saveAs = rememberSaveAs()
 
     var bitmap by remember { mutableStateOf<Bitmap?>(null) }
     var loadError by remember { mutableStateOf<String?>(null) }
@@ -238,13 +240,15 @@ fun ImageViewer(doc: Doc, onBack: () -> Unit, onDocChanged: (Doc) -> Unit, onDel
         else doc.file?.takeIf { it.canRead() } ?: FileOps.cacheCopy(ctx, doc)
     }
 
-    suspend fun saveCopyImpl(): Doc {
+    suspend fun saveCopyImpl(): Doc? {
         flatten()
         val b = bitmap ?: throw IllegalStateException("Resim yok")
         val f = withContext(Dispatchers.IO) { ImageIO.writeTemp(ctx, b, doc.name) }
         val base = doc.name.substringBeforeLast('.')
         val ext = f.name.substringAfterLast('.', "jpg")
-        val saved = FileOps.saveToDownloads(ctx, "$base (düzenlendi).$ext", Doc.mimeForName(f.name), f)
+        val name = "$base (düzenlendi).$ext"
+        val mime = Doc.mimeForName(f.name)
+        val saved = saveAs.save(name, mime, f) { FileOps.saveToDownloads(ctx, name, mime, f) } ?: return null
         edited = false; history.clear()
         return saved
     }
@@ -258,8 +262,9 @@ fun ImageViewer(doc: Doc, onBack: () -> Unit, onDocChanged: (Doc) -> Unit, onDel
             toast(ctx, "Kaydedildi")
             onDocChanged(doc.copy(size = f.length(), lastModified = System.currentTimeMillis()))
         } else {
-            saveCopyImpl()
-            toast(ctx, "Özgün dosyaya yazılamadı; kopya olarak kaydedildi")
+            toast(ctx, "Özgün dosyaya yazılamıyor; kaydedilecek yeri seçin")
+            val saved = saveCopyImpl() ?: return
+            toast(ctx, "Kaydedildi: ${saved.name}")
         }
     }
 
@@ -301,8 +306,10 @@ fun ImageViewer(doc: Doc, onBack: () -> Unit, onDocChanged: (Doc) -> Unit, onDel
                     flatten()
                     val b = bitmap ?: return@run
                     val pdf = withContext(Dispatchers.IO) { ImageIO.toPdf(ctx, b, doc.name) }
-                    val saved = FileOps.saveToDownloads(ctx, pdf.name, "application/pdf", pdf)
-                    toast(ctx, "PDF İndirilenler/${com.ironkemal.caki.AppInfo.DOWNLOAD_DIR} klasörüne kaydedildi")
+                    val saved = saveAs.save(pdf.name, "application/pdf", pdf) {
+                        FileOps.saveToDownloads(ctx, pdf.name, "application/pdf", pdf)
+                    } ?: return@run
+                    toast(ctx, "PDF kaydedildi: ${saved.name}")
                     ctx.startActivity(ViewerActivity.intentForDoc(ctx, saved))
                 }
             }
@@ -544,7 +551,7 @@ fun ImageViewer(doc: Doc, onBack: () -> Unit, onDocChanged: (Doc) -> Unit, onDel
         AlertDialog(
             onDismissRequest = { askSave = false },
             title = { Text("Kaydet") },
-            text = { Text("Düzenlenmiş resim özgün dosyanın üzerine mi yazılsın, yoksa kopya olarak mı kaydedilsin?") },
+            text = { Text("Düzenlenmiş resim özgün dosyanın üzerine mi yazılsın, yoksa seçeceğiniz bir yere kopya olarak mı kaydedilsin?") },
             confirmButton = {
                 TextButton(onClick = {
                     askSave = false
@@ -555,10 +562,10 @@ fun ImageViewer(doc: Doc, onBack: () -> Unit, onDocChanged: (Doc) -> Unit, onDel
                 TextButton(onClick = {
                     askSave = false
                     controller.run("Kaydedilemedi") {
-                        val saved = saveCopyImpl()
-                        toast(ctx, "İndirilenler/${com.ironkemal.caki.AppInfo.DOWNLOAD_DIR} klasörüne kaydedildi: ${saved.name}")
+                        val saved = saveCopyImpl() ?: return@run
+                        toast(ctx, "Kaydedildi: ${saved.name}")
                     }
-                }) { Text("Kopya olarak") }
+                }) { Text("Farklı kaydet…") }
             },
         )
     }

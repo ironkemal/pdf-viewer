@@ -16,6 +16,13 @@ video/ses, ZIP. Her dosyada: paylaş, yazdır, yeniden adlandır, sil, kopyasın
   `BulkOps.kt`. Kopyala/Taşı "pano" mantığıyla: Klasörler sekmesine geçer, alttaki "Buraya yapıştır" çubuğu.
   Klasörler: yeni klasör, sıralama, klasör yeniden adlandır/sil/kopya; ZIP'i klasöre çıkar; "Klasörde göster";
   aşağı çekip yenileme. Geri tuşu önce seçimi kapatır.
+- Kaydetme hedefi: `ui/SaveAs.kt` (`rememberSaveAs()` → sistem "Farklı kaydet" / ACTION_CREATE_DOCUMENT). Tarama biter
+  bitmez doğrudan açılır (vazgeçilirse: Konum seç / Taramalar'a / Sil); PDF/resim özgün dosyaya yazılamazsa ve "Kopya olarak / PDF'e dönüştür"de hedef sorulur.
+- Varsayılan uygulama: Android yeni uygulamayı "Birlikte aç"ta öne çıkarmaz, kendini varsayılan da yapamaz.
+  `DefaultApps.kt` + `ui/DefaultAppsUi.kt`: ana ekranda kart / ⋮ menü → tür başına durum; varsayılan yoksa
+  `cacheDir/default-probe/` altındaki boş deneme dosyasını ACTION_VIEW ile açıp sistem penceresinde "Her zaman"
+  seçtirir (ViewerActivity deneme dosyasını göstermez, sonucu toast'lar); başka uygulama varsayılansa onun
+  "Varsayılan olarak aç" ayarını açar.
 - Marka/reklam alanı kullanıcı tarafından başka oturumda eklenecek.
 
 ## Yapı
