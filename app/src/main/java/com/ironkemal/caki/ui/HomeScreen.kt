@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DriveFileMove
 import androidx.compose.material.icons.filled.FolderZip
+import androidx.compose.material.icons.filled.MergeType
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.Share
@@ -106,7 +107,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 @Composable
-fun HomeScreen() {
+fun HomeScreen(request: androidx.compose.runtime.MutableState<com.ironkemal.caki.HomeRequest?>? = null) {
     val ctx = LocalContext.current
     var hasAccess by remember { mutableStateOf(Storage.hasAllFilesAccess(ctx)) }
     remember { Favorites.load(ctx) }
@@ -153,6 +154,25 @@ fun HomeScreen() {
     val scanner = rememberScanner { refresh++ }
     var defaultsDialog by remember { mutableStateOf(false) }
     var topMenu by remember { mutableStateOf(false) }
+    var showTrash by rememberSaveable { mutableStateOf(false) }
+
+    // Kısayollardan / başka ekranlardan gelen istekler
+    val req = request?.value
+    LaunchedEffect(req) {
+        when (req) {
+            is com.ironkemal.caki.HomeRequest.OpenFolder -> { folderPath = req.path; tab = 2; showTrash = false }
+            com.ironkemal.caki.HomeRequest.Scan -> scanner.start()
+            com.ironkemal.caki.HomeRequest.Recents -> { tab = 1; showTrash = false }
+            com.ironkemal.caki.HomeRequest.Trash -> showTrash = true
+            null -> {}
+        }
+        if (req != null) request?.value = null
+    }
+
+    if (showTrash) {
+        TrashScreen(onBack = { showTrash = false; refresh++ })
+        return
+    }
 
     Scaffold(
         topBar = {
@@ -175,6 +195,11 @@ fun HomeScreen() {
                         Box {
                             IconButton(onClick = { topMenu = true }) { Icon(Icons.Default.MoreVert, "Diğer") }
                             DropdownMenu(expanded = topMenu, onDismissRequest = { topMenu = false }) {
+                                DropdownMenuItem(
+                                    text = { Text("Çöp kutusu") },
+                                    leadingIcon = { Icon(Icons.Default.Delete, null) },
+                                    onClick = { topMenu = false; showTrash = true },
+                                )
                                 DropdownMenuItem(
                                     text = { Text("Varsayılan uygulama yap") },
                                     onClick = { topMenu = false; defaultsDialog = true },
@@ -279,6 +304,11 @@ private fun SelectionBar(
                         MenuItem("Kopyala…", Icons.Default.ContentCopy) { more = false; actions.startTransfer(docs, move = false) }
                         if (docs.all { it.file != null }) {
                             MenuItem("Taşı…", Icons.Default.DriveFileMove) { more = false; actions.startTransfer(docs, move = true) }
+                        }
+                    }
+                    if (docs.isNotEmpty() && docs.all { it.kind == FileKind.PDF && it.file?.isDirectory != true }) {
+                        MenuItem(if (docs.size > 1) "PDF'leri birleştir" else "PDF araçları", Icons.Default.MergeType) {
+                            more = false; actions.pdfTools(docs)
                         }
                     }
                     MenuItem("ZIP olarak sıkıştır", Icons.Default.FolderZip) { more = false; actions.zipTarget = docs }

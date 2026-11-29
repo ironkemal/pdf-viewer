@@ -72,26 +72,19 @@ object BulkOps {
         context.startActivity(chooser)
     }
 
-    /** Dosya ya da klasör siler. Klasörler içindekilerle birlikte silinir. Silinemeyenlerin sayısını döndürür. */
+    /**
+     * Dosya ya da klasörleri siler: mümkünse çöp kutusuna taşır (klasörler içindekilerle birlikte).
+     * Silinemeyenlerin sayısını döndürür.
+     */
     suspend fun delete(context: Context, docs: List<Doc>): Int = withContext(Dispatchers.IO) {
         var failed = 0
-        val scanned = ArrayList<String>()
         for (d in docs) {
-            val f = d.file
             try {
-                if (f != null && f.isDirectory) {
-                    val inside = allFiles(f).map { it.absolutePath }
-                    if (!f.deleteRecursively()) throw IllegalStateException()
-                    scanned += inside
-                    Favorites.removeUnder(context, f.absolutePath)
-                } else {
-                    FileOps.delete(context, d)
-                }
+                Trash.deleteOrTrash(context, d)
             } catch (_: Exception) {
                 failed++
             }
         }
-        scan(context, scanned)
         failed
     }
 

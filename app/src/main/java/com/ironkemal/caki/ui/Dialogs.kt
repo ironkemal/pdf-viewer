@@ -99,3 +99,13 @@ private fun InfoRow(label: String, value: String) {
     Text(value, style = MaterialTheme.typography.bodyMedium)
     Spacer(Modifier.height(8.dp))
 }
+
+/** Silme onayı metni: çöp kutusuna mı gidecek, kalıcı mı silinecek. */
+fun deleteText(context: android.content.Context, docs: List<Doc>): String {
+    val trash = docs.all { com.ironkemal.caki.Trash.canTrash(context, it) }
+    val what = if (docs.size == 1) "\"${docs[0].name}\"" else "Seçilen ${docs.size} öğe"
+    val dirs = docs.any { it.file?.isDirectory == true }
+    return if (trash) "$what çöp kutusuna taşınacak. ${com.ironkemal.caki.Trash.KEEP_DAYS} gün içinde geri alabilirsiniz." +
+        (if (dirs) " Klasörler içindekilerle birlikte taşınır." else "")
+    else "$what kalıcı olarak silinecek." + (if (dirs) " Klasörler içindekilerle birlikte silinir." else "")
+}

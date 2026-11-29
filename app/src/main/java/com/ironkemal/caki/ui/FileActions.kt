@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.FolderOpen
@@ -106,10 +107,8 @@ class FileActions(
     }
 
     fun delete(doc: Doc) = launch("Silinemedi") {
-        if (doc.file?.isDirectory == true) {
-            if (BulkOps.delete(context, listOf(doc)) > 0) throw IllegalStateException("klasör silinemedi")
-        } else FileOps.delete(context, doc)
-        toast(context, "Silindi")
+        val trashed = com.ironkemal.caki.Trash.deleteOrTrash(context, doc)
+        toast(context, if (trashed) "Çöp kutusuna taşındı" else "Silindi")
         onChanged()
     }
 
@@ -117,6 +116,12 @@ class FileActions(
         val copy = BulkOps.duplicate(context, doc)
         toast(context, "Kopya: ${copy.name}")
         onChanged()
+    }
+
+    /** PDF araçları; birden çok PDF verilirse birleştirme (sayfa düzenleyici) açılır. */
+    fun pdfTools(docs: List<Doc>) {
+        context.startActivity(com.ironkemal.caki.pdf.PdfToolsActivity.intent(context, docs))
+        clearSelection()
     }
 
     fun showInFolder(doc: Doc) {
@@ -140,7 +145,7 @@ class FileActions(
     fun deleteMany(docs: List<Doc>) = launch("Silinemedi") {
         val failed = BulkOps.delete(context, docs)
         val ok = docs.size - failed
-        toast(context, if (failed == 0) "$ok öğe silindi" else "$ok öğe silindi, $failed öğe silinemedi")
+        toast(context, if (failed == 0) "$ok öğe silindi (çöp kutusundan geri alınabilir)" else "$ok öğe silindi, $failed öğe silinemedi")
         clearSelection()
         onChanged()
     }
@@ -212,6 +217,7 @@ fun rememberFileActions(onChanged: () -> Unit): FileActions {
 
 @Composable
 fun FileActionsDialogs(actions: FileActions) {
+    val context = LocalContext.current
     actions.renameTarget?.let { doc ->
         RenameDialog(doc.name, onDismiss = { actions.renameTarget = null }) { name ->
             actions.renameTarget = null
@@ -221,7 +227,7 @@ fun FileActionsDialogs(actions: FileActions) {
     actions.deleteTarget?.let { doc ->
         ConfirmDialog(
             title = "Silinsin mi?",
-            text = "\"${doc.name}\" kalıcı olarak silinecek.",
+            text = deleteText(context, listOf(doc)),
             confirm = "Sil",
             onDismiss = { actions.deleteTarget = null },
         ) {
@@ -231,11 +237,9 @@ fun FileActionsDialogs(actions: FileActions) {
     }
     actions.infoTarget?.let { doc -> InfoDialog(doc) { actions.infoTarget = null } }
     actions.deleteManyTarget?.let { docs ->
-        val dirs = docs.count { it.file?.isDirectory == true }
         ConfirmDialog(
-            title = "${docs.size} öğe silinsin mi?",
-            text = "Seçilen öğeler kalıcı olarak silinecek." +
-                if (dirs > 0) " Klasörler içindeki her şeyle birlikte silinir." else "",
+            title = if (docs.size == 1) "Silinsin mi?" else "${docs.size} öğe silinsin mi?",
+            text = deleteText(context, docs),
             confirm = "Sil",
             onDismiss = { actions.deleteManyTarget = null },
         ) {
@@ -279,6 +283,9 @@ fun ColumnScope.FileMenuItems(doc: Doc, actions: FileActions, close: () -> Unit,
     }
     MenuItem("Yeniden adlandır", Icons.Default.DriveFileRenameOutline) { close(); actions.renameTarget = doc }
     MenuItem("Kopyasını oluştur", Icons.Default.ContentCopy) { close(); actions.duplicate(doc) }
+    if (doc.kind == FileKind.PDF) {
+        MenuItem("PDF araçları", Icons.Default.Build) { close(); actions.pdfTools(listOf(doc)) }
+    }
     if (doc.kind == FileKind.ARCHIVE && doc.name.endsWith(".zip", true)) {
         MenuItem("Klasöre çıkar", Icons.Default.Unarchive) { close(); actions.unzip(doc) }
     }

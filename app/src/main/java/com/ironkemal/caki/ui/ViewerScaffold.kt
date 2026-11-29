@@ -209,14 +209,14 @@ fun ViewerScaffold(
     if (deleting) {
         ConfirmDialog(
             title = "Silinsin mi?",
-            text = "\"${doc.name}\" kalıcı olarak silinecek.",
+            text = deleteText(ctx, listOf(doc)),
             confirm = "Sil",
             onDismiss = { deleting = false },
         ) {
             deleting = false
             controller.run("Silinemedi") {
-                FileOps.delete(ctx, doc)
-                toast(ctx, "Silindi")
+                val trashed = com.ironkemal.caki.Trash.deleteOrTrash(ctx, doc)
+                toast(ctx, if (trashed) "Çöp kutusuna taşındı" else "Silindi")
                 onDeleted()
             }
         }

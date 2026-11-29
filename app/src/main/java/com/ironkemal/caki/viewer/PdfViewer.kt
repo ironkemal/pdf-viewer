@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -227,6 +228,18 @@ fun PdfViewer(doc: Doc, onBack: () -> Unit, onDocChanged: (Doc) -> Unit, onDelet
         topActions = {
             IconButton(onClick = { controller.run("Kaydedilemedi") { save() } }) {
                 Icon(Icons.Default.Save, "Kaydet")
+            }
+        },
+        extraMenu = { close ->
+            com.ironkemal.caki.ui.MenuItem("PDF araçları", Icons.Default.Build) {
+                close()
+                controller.run("Açılamadı") {
+                    // Kaydedilmemiş düzenlemeler varsa onları içeren güncel PDF ile çalış
+                    val intent = if (isModified()) {
+                        com.ironkemal.caki.pdf.PdfToolsActivity.intentForWork(ctx, doc, currentPdf(forceExport = true))
+                    } else com.ironkemal.caki.pdf.PdfToolsActivity.intent(ctx, listOf(doc))
+                    ctx.startActivity(intent)
+                }
             }
         },
     ) {
