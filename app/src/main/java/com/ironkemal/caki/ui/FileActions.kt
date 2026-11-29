@@ -56,6 +56,11 @@ class FileActions(
     var clipboard by mutableStateOf<List<Doc>?>(null)
     var clipboardMove by mutableStateOf(false)
 
+    /** Gizli kasaya taşınmak üzere onay bekleyenler */
+    var vaultTarget by mutableStateOf<List<Doc>?>(null)
+    /** Ana ekran tarafından atanır: kimlik doğrulayıp kasayı açar. */
+    var openVault: () -> Unit = {}
+
     /** Ana ekran tarafından atanır: Klasörler sekmesinde verilen klasörü açar. */
     var navigateTo: (File) -> Unit = {}
     /** Ana ekran tarafından atanır: işlem bitince çoklu seçimi kapatır. */
@@ -196,6 +201,16 @@ class FileActions(
         onChanged()
     }
 
+    fun moveToVault(docs: List<Doc>) = launch("Kasaya taşınamadı") {
+        val reason = com.ironkemal.caki.AppLock.unavailableReason(context)
+        if (reason != null) throw IllegalStateException(reason)
+        toast(context, "Şifreleniyor…")
+        for (d in docs) com.ironkemal.caki.Vault.add(context, d, removeOriginal = true)
+        toast(context, "${docs.size} dosya gizli kasaya taşındı (menü > Gizli kasa)")
+        clearSelection()
+        onChanged()
+    }
+
     fun createFolder(parent: File, name: String) = launch("Klasör oluşturulamadı") {
         withContext(Dispatchers.IO) { BulkOps.createFolder(parent, name) }
         onChanged()
@@ -245,6 +260,18 @@ fun FileActionsDialogs(actions: FileActions) {
         ) {
             actions.deleteManyTarget = null
             actions.deleteMany(docs)
+        }
+    }
+    actions.vaultTarget?.let { docs ->
+        ConfirmDialog(
+            title = if (docs.size == 1) "Gizli kasaya taşınsın mı?" else "${docs.size} dosya gizli kasaya taşınsın mı?",
+            text = "Dosyalar şifrelenip kasaya alınır, asılları silinir; artık yalnızca bu uygulamadaki kasadan " +
+                "(parmak izi / ekran kilidiyle) açılabilir. Uygulama kaldırılırsa kasadakiler de silinir.",
+            confirm = "Taşı",
+            onDismiss = { actions.vaultTarget = null },
+        ) {
+            actions.vaultTarget = null
+            actions.moveToVault(docs)
         }
     }
     actions.zipTarget?.let { docs ->

@@ -5,7 +5,7 @@ package com.ironkemal.caki.pdf
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -83,7 +83,7 @@ import java.io.File
  * PDF araçları: sayfa düzenleyici (birleştir / sırala / döndür / sil / çıkar), böl, sayfa numarası,
  * filigran, şifre koy/kaldır, küçült, resimlere çevir. Sonuçlar yeni dosya olarak kaydedilir.
  */
-class PdfToolsActivity : ComponentActivity() {
+class PdfToolsActivity : FragmentActivity() {
 
     companion object {
         private const val EXTRA_SOURCES = "sources"
@@ -143,7 +143,7 @@ class PdfToolsActivity : ComponentActivity() {
             }
             loading = false
         }
-        setContent { CakiTheme { Root() } }
+        setContent { CakiTheme { com.ironkemal.caki.ui.LockGate { Root() } } }
     }
 
     /** Uzun süren bir işlemi yürütür; sonucu gösterir. */

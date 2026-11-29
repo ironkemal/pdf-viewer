@@ -157,7 +157,6 @@ fun TextEditor(doc: Doc, onClose: (saved: Doc?) -> Unit) {
                     textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 14.sp,
                         color = MaterialTheme.colorScheme.onSurface),
                     cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                    softWrap = wrap,
                     modifier = mod.padding(12.dp),
                 )
             }

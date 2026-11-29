@@ -4,7 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
@@ -39,7 +39,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /** Her tür dosyayı açan görüntüleyici. Diğer uygulamalardan "Birlikte aç / Paylaş" ile de gelir. */
-class ViewerActivity : ComponentActivity() {
+class ViewerActivity : FragmentActivity() {
 
     private val docState = mutableStateOf<Doc?>(null)
     private val errorState = mutableStateOf<String?>(null)
@@ -47,14 +47,20 @@ class ViewerActivity : ComponentActivity() {
 
     companion object {
         private const val EXTRA_PATH = "com.ironkemal.caki.PATH"
+        /** Uygulama içinden açıldı (kilit uygulanır) */
+        const val EXTRA_INTERNAL = "com.ironkemal.caki.INTERNAL"
+        /** Son açılanlara eklenmesin (ör. gizli kasadan açılan geçici dosya) */
+        const val EXTRA_NO_RECENT = "com.ironkemal.caki.NO_RECENT"
 
         fun intentForFile(context: Context, file: File): Intent =
             Intent(context, ViewerActivity::class.java)
                 .putExtra(EXTRA_PATH, file.absolutePath)
+                .putExtra(EXTRA_INTERNAL, true)
 
         fun intentForUri(context: Context, uri: Uri): Intent =
             Intent(context, ViewerActivity::class.java)
                 .setData(uri)
+                .putExtra(EXTRA_INTERNAL, true)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
 
         fun intentForDoc(context: Context, doc: Doc): Intent {
@@ -69,9 +75,12 @@ class ViewerActivity : ComponentActivity() {
             DefaultApps.onProbeOpened(this, intent); finish(); return
         }
         enableEdgeToEdge()
+        AppLock.init(this)
         Favorites.load(this)
         load(intent)
-        setContent { CakiTheme { Content() } }
+        setContent {
+            CakiTheme { com.ironkemal.caki.ui.LockGate(enabled = intent.getBooleanExtra(EXTRA_INTERNAL, false)) { Content() } }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -91,7 +100,7 @@ class ViewerActivity : ComponentActivity() {
             try {
                 val doc = withContext(Dispatchers.IO) {
                     val d = resolve(intent) ?: throw IllegalArgumentException("Açılacak dosya bulunamadı")
-                    Recents.add(this@ViewerActivity, d)
+                    if (!intent.getBooleanExtra(EXTRA_NO_RECENT, false)) Recents.add(this@ViewerActivity, d)
                     d
                 }
                 docState.value = doc

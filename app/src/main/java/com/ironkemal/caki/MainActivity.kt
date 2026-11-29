@@ -2,7 +2,7 @@ package com.ironkemal.caki
 
 import android.content.Intent
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.mutableStateOf
@@ -18,7 +18,7 @@ sealed class HomeRequest {
     data object Qr : HomeRequest()
 }
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     companion object {
         const val EXTRA_OPEN_FOLDER = "com.ironkemal.caki.OPEN_FOLDER"
         const val ACTION_SCAN = "com.ironkemal.caki.SCAN"
@@ -32,9 +32,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        AppLock.init(this)
         if (savedInstanceState == null) handle(intent)
         Trash.purgeOldAsync(this)
-        setContent { CakiTheme { HomeScreen(request) } }
+        setContent { CakiTheme { com.ironkemal.caki.ui.LockGate { HomeScreen(request) } } }
     }
 
     override fun onNewIntent(intent: Intent) {

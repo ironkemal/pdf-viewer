@@ -39,6 +39,9 @@ import androidx.compose.material.icons.filled.FolderZip
 import androidx.compose.material.icons.filled.MergeType
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.CleaningServices
+import androidx.compose.material.icons.filled.Fingerprint
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.Share
@@ -158,6 +161,17 @@ fun HomeScreen(request: androidx.compose.runtime.MutableState<com.ironkemal.caki
     var topMenu by remember { mutableStateOf(false) }
     var showTrash by rememberSaveable { mutableStateOf(false) }
     var showStorage by rememberSaveable { mutableStateOf(false) }
+    var showVault by remember { mutableStateOf(false) }
+    var showRecorder by rememberSaveable { mutableStateOf(false) }
+    val fragmentActivity = ctx as androidx.fragment.app.FragmentActivity
+    var lockOn by remember { mutableStateOf(com.ironkemal.caki.AppLock.isEnabled(ctx)) }
+    fun openVault() {
+        val reason = com.ironkemal.caki.AppLock.unavailableReason(ctx)
+        if (reason != null) { toast(ctx, "Gizli kasa için ekran kilidi gerekli. $reason"); return }
+        com.ironkemal.caki.AppLock.authenticate(fragmentActivity, "Gizli kasa", "Kasayı açmak için kimliğinizi doğrulayın",
+            onSuccess = { showVault = true })
+    }
+    actions.openVault = { openVault() }
     val qr = rememberQrScanner()
 
     // Kısayollardan / başka ekranlardan gelen istekler
@@ -180,6 +194,14 @@ fun HomeScreen(request: androidx.compose.runtime.MutableState<com.ironkemal.caki
     }
     if (showStorage) {
         StorageScreen(onBack = { showStorage = false; refresh++ })
+        return
+    }
+    if (showVault) {
+        VaultScreen(onBack = { showVault = false; refresh++ })
+        return
+    }
+    if (showRecorder) {
+        RecorderScreen(onBack = { showRecorder = false; refresh++ })
         return
     }
 
@@ -213,6 +235,38 @@ fun HomeScreen(request: androidx.compose.runtime.MutableState<com.ironkemal.caki
                                     text = { Text("Depolama temizliği") },
                                     leadingIcon = { Icon(Icons.Default.CleaningServices, null) },
                                     onClick = { topMenu = false; showStorage = true },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Gizli kasa") },
+                                    leadingIcon = { Icon(Icons.Default.Lock, null) },
+                                    onClick = { topMenu = false; openVault() },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Ses kaydedici") },
+                                    leadingIcon = { Icon(Icons.Default.Mic, null) },
+                                    onClick = { topMenu = false; showRecorder = true },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Uygulama kilidi: " + if (lockOn) "Açık" else "Kapalı") },
+                                    leadingIcon = { Icon(Icons.Default.Fingerprint, null) },
+                                    onClick = {
+                                        topMenu = false
+                                        val reason = com.ironkemal.caki.AppLock.unavailableReason(ctx)
+                                        if (reason != null && !lockOn) {
+                                            toast(ctx, reason)
+                                        } else {
+                                            com.ironkemal.caki.AppLock.authenticate(
+                                                fragmentActivity,
+                                                if (lockOn) "Uygulama kilidini kapat" else "Uygulama kilidini aç",
+                                                if (lockOn) null else "Açıldığında uygulamaya girerken parmak izi / ekran kilidi istenir",
+                                                onSuccess = {
+                                                    lockOn = !lockOn
+                                                    com.ironkemal.caki.AppLock.setEnabled(ctx, lockOn)
+                                                    toast(ctx, if (lockOn) "Uygulama kilidi açıldı" else "Uygulama kilidi kapatıldı")
+                                                },
+                                            )
+                                        }
+                                    },
                                 )
                                 DropdownMenuItem(
                                     text = { Text("Çöp kutusu") },
@@ -331,6 +385,9 @@ private fun SelectionBar(
                         }
                     }
                     MenuItem("ZIP olarak sıkıştır", Icons.Default.FolderZip) { more = false; actions.zipTarget = docs }
+                    if (onlyFiles) {
+                        MenuItem("Kasaya taşı", Icons.Default.Lock) { more = false; actions.vaultTarget = docs }
+                    }
                     if (docs.all { it.kind == FileKind.IMAGE }) {
                         MenuItem("Resimleri PDF yap", Icons.Default.PictureAsPdf) { more = false; actions.imagesToPdf(docs) }
                     }

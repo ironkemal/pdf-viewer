@@ -11,6 +11,9 @@
         android:maxSdkVersion="29"
         tools:ignore="ScopedStorage" />
 
+    <!-- Ses kaydedici -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
     <queries>
         <!-- Sesli okuma (TextToSpeech) motorunu bulabilmek için -->
         <intent>
