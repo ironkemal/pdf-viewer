@@ -94,8 +94,8 @@ class ReadAloud(context: Context) {
         paused = false
         chunks = split(text)
         index = 0
-        val go = {
-            if (chunks.isEmpty()) onFinished?.invoke() else speakCurrent()
+        val go: () -> Unit = {
+            if (chunks.isEmpty()) { onFinished?.invoke() } else { speakCurrent() }
         }
         if (ready) go() else pending = go
     }

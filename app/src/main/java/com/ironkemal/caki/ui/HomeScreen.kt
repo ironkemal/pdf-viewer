@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.DriveFileMove
 import androidx.compose.material.icons.filled.FolderZip
 import androidx.compose.material.icons.filled.MergeType
 import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.filled.CleaningServices
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.Share
@@ -156,6 +157,7 @@ fun HomeScreen(request: androidx.compose.runtime.MutableState<com.ironkemal.caki
     var defaultsDialog by remember { mutableStateOf(false) }
     var topMenu by remember { mutableStateOf(false) }
     var showTrash by rememberSaveable { mutableStateOf(false) }
+    var showStorage by rememberSaveable { mutableStateOf(false) }
     val qr = rememberQrScanner()
 
     // Kısayollardan / başka ekranlardan gelen istekler
@@ -174,6 +176,10 @@ fun HomeScreen(request: androidx.compose.runtime.MutableState<com.ironkemal.caki
 
     if (showTrash) {
         TrashScreen(onBack = { showTrash = false; refresh++ })
+        return
+    }
+    if (showStorage) {
+        StorageScreen(onBack = { showStorage = false; refresh++ })
         return
     }
 
@@ -202,6 +208,11 @@ fun HomeScreen(request: androidx.compose.runtime.MutableState<com.ironkemal.caki
                                     text = { Text("QR / barkod okut") },
                                     leadingIcon = { Icon(Icons.Default.QrCodeScanner, null) },
                                     onClick = { topMenu = false; qr.start() },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Depolama temizliği") },
+                                    leadingIcon = { Icon(Icons.Default.CleaningServices, null) },
+                                    onClick = { topMenu = false; showStorage = true },
                                 )
                                 DropdownMenuItem(
                                     text = { Text("Çöp kutusu") },
@@ -425,7 +436,7 @@ private fun FileRow(
     val selected = selectable && selection!!.isSelected(selectKey!!)
     ListItem(
         headlineContent = { Text(name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-        supportingContent = { Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        supportingContent = { Text(subtitle, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         leadingContent = {
             if (selected) Icon(Icons.Default.CheckCircle, "Seçili", tint = MaterialTheme.colorScheme.primary)
             else if (kind == null) Icon(Icons.Default.Folder, null, tint = MaterialTheme.colorScheme.primary)
@@ -549,6 +560,25 @@ private fun DocumentsTab(refresh: Int, query: String, actions: FileActions, sele
     var entries by remember { mutableStateOf<List<FileEntry>?>(null) }
     var counts by remember { mutableStateOf<Map<Category, Int>>(emptyMap()) }
     val searching = query.isNotBlank()
+    var inContent by rememberSaveable { mutableStateOf(false) }
+    val hits = remember { androidx.compose.runtime.mutableStateListOf<com.ironkemal.caki.ContentSearch.Hit>() }
+    var contentProgress by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(query, inContent, refresh) {
+        hits.clear()
+        contentProgress = null
+        if (!searching || !inContent || query.trim().length < 2) return@LaunchedEffect
+        kotlinx.coroutines.delay(500)
+        val job = coroutineContext[kotlinx.coroutines.Job]
+        withContext(Dispatchers.IO) {
+            com.ironkemal.caki.ContentSearch.search(
+                ctx, query,
+                onProgress = { i, n -> contentProgress = "İçerik taranıyor: $i / $n" },
+                onHit = { h -> kotlinx.coroutines.runBlocking(Dispatchers.Main) { hits += h } },
+                isCancelled = { job?.isActive == false },
+            )
+        }
+        contentProgress = null
+    }
 
     val favKeys = Favorites.keys.value
     LaunchedEffect(refresh, favKeys) {
@@ -568,11 +598,20 @@ private fun DocumentsTab(refresh: Int, query: String, actions: FileActions, sele
     }
     Column(Modifier.fillMaxSize()) {
         if (searching) {
-            Text(
-                "Tüm dosyalarda aranıyor" + (entries?.let { " · ${it.size} sonuç" } ?: ""),
-                style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp)) {
+                Text(
+                    "Adlarda: " + (entries?.let { "${it.size} sonuç" } ?: "…") +
+                        if (inContent) " · içerikte: ${hits.size}" else "",
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.weight(1f).padding(vertical = 10.dp),
+                )
+                FilterChip(selected = inContent, onClick = { inContent = !inContent },
+                    label = { Text("İçerikte de ara") })
+            }
+            contentProgress?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 16.dp, bottom = 4.dp))
+            }
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Row(
@@ -607,9 +646,10 @@ private fun DocumentsTab(refresh: Int, query: String, actions: FileActions, sele
         }
         when {
             list == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
-            list.isEmpty() -> EmptyMessage(
+            list.isEmpty() && hits.isEmpty() && contentProgress == null -> EmptyMessage(
                 when {
-                    searching -> "\"${query.trim()}\" adında dosya bulunamadı"
+                    searching && inContent -> "\"${query.trim()}\" adlarda ve içeriklerde bulunamadı"
+                    searching -> "\"${query.trim()}\" adında dosya bulunamadı.\n\nPDF, Word ve metinlerin içinde aramak için \"İçerikte de ara\"ya dokunun."
                     category == Category.STARRED -> "Henüz yıldızlı dosya yok.\n\nDosyaların yanındaki ☆ simgesine dokunarak yıldızlayabilirsiniz; yıldızlılar listelerde en üstte görünür."
                     category == Category.SCANS -> "Henüz tarama yok.\n\nSağ alttaki \"Tara\" düğmesiyle belge tarayabilirsiniz."
                     else -> "Dosya bulunamadı"
@@ -631,6 +671,30 @@ private fun DocumentsTab(refresh: Int, query: String, actions: FileActions, sele
                         onClick = { actions.open(doc) },
                         menu = { close -> FileMenuItems(doc, actions, close, showInFolder = true) },
                     )
+                }
+                if (searching && inContent) {
+                    val names = list.map { it.file.absolutePath }.toSet()
+                    val extra = hits.filter { it.entry.file.absolutePath !in names }
+                    if (extra.isNotEmpty()) item {
+                        Text("İçeriğinde geçenler", style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(start = 16.dp, top = 14.dp, bottom = 4.dp))
+                    }
+                    items(extra, key = { "c:" + it.entry.file.absolutePath }) { h ->
+                        val doc = h.entry.toDoc()
+                        FileRow(
+                            starKey = h.entry.file.absolutePath,
+                            selectKey = h.entry.file.absolutePath,
+                            selectDoc = doc,
+                            selection = selection,
+                            thumb = h.entry.file,
+                            name = h.entry.name,
+                            subtitle = h.snippet,
+                            kind = h.entry.kind,
+                            onClick = { actions.open(doc) },
+                            menu = { close -> FileMenuItems(doc, actions, close, showInFolder = true) },
+                        )
+                    }
                 }
                 item { Spacer(Modifier.height(88.dp)) }
             }
