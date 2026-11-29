@@ -11,6 +11,11 @@ video/ses, ZIP. Her dosyada: paylaş, yazdır, yeniden adlandır, sil, kopyasın
 - Son açılanlar: başka uygulamalardan geçici izinle gelen (kalıcı izin verilmeyen) content:// dosyaların
   `filesDir/recent-copies/` altında kopyası tutulur (≤100 MB); izin bitince paylaş/aç bu kopyayla yapılır
   (`Recents.docOf`). Listeden düşen kopyalar silinir.
+- Arayüz: Apple tarzı sade tasarım (infinitymade/skills → `premium-arayuz`). Renk/yazı/köşe jetonları
+  `ui/Theme.kt` (`App.colors.*`, Material You dinamik renk kapalı, tek vurgu #007AFF), ortak parçalar
+  `ui/Components.kt` (GroupedRow, IconTile, SegmentedControl, SearchField, EmptyState, PrimaryButton…).
+  Ekran kodunda sabit renk yazma. Web tarafı (`caki.css`, `doc.html`) aynı renkleri kullanır.
+  SDK'sız derleme/ekran görüntüsü: skill'deki Compose Desktop yöntemi.
 - Marka/reklam alanı kullanıcı tarafından başka oturumda eklenecek.
 
 ## Yapı

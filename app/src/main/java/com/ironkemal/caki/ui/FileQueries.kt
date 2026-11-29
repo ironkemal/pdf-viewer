@@ -17,7 +17,7 @@ data class FileEntry(val file: File, val name: String, val size: Long, val modif
 }
 
 enum class Category(val label: String, val exts: List<String>, val pathContains: List<String> = emptyList()) {
-    STARRED("★ Yıldızlı", emptyList()),
+    STARRED("Yıldızlı", emptyList()),
     DOCS("Belgeler", listOf("pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "odt", "ods", "odp", "txt", "csv", "rtf")),
     PDF("PDF", listOf("pdf")),
     SCANS("Taramalar", listOf("pdf"), listOf(Scans.FOLDER, Scans.LEGACY_FOLDER)),

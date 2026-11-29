@@ -6,30 +6,30 @@
 #viewBookmarkSeparator { display: none !important; }
 
 :root {
-  --caki-primary: #2b4c7e;
-  --caki-primary-soft: rgb(43 76 126 / 0.13);
+  --caki-primary: #007aff;
+  --caki-primary-soft: rgb(0 122 255 / 0.12);
   --toolbar-height: 52px;
   --icon-size: 20px;
   --toolbar-icon-opacity: 0.8;
   --toolbar-bg-color: #ffffff;
   --toolbar-border-color: transparent;
-  --toolbar-icon-bg-color: #3b3f46;
-  --toolbar-icon-hover-bg-color: #1b1d21;
+  --toolbar-icon-bg-color: #007aff;
+  --toolbar-icon-hover-bg-color: #0062cc;
   --toggled-btn-bg-color: var(--caki-primary-soft);
   --toggled-btn-color: var(--caki-primary);
-  --body-bg-color: #e9ebef;
+  --body-bg-color: #f2f2f7;
 }
 
 #toolbarContainer {
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 2px 8px rgb(0 0 0 / 0.06);
-  border-bottom: 0 !important;
+  box-shadow: none;
+  border-bottom: 0.5px solid rgb(60 60 67 / 0.29) !important;
 }
 #toolbarViewer { padding: 0 4px; }
 #toolbarContainer .toolbarButton {
   height: 42px;
   width: 42px;
   margin: 0 1px;
-  border-radius: 14px;
+  border-radius: 10px;
   transition: background-color 120ms ease;
 }
 #toolbarContainer .toolbarButton:is(:hover, :focus-visible) { background-color: rgb(0 0 0 / 0.05); }
@@ -46,12 +46,13 @@
 /* Sayfa numarası kutusu */
 #pageNumber {
   border-radius: 10px !important;
-  border: 1px solid #d5d8de !important;
-  background: #f5f6f8 !important;
+  border: 0 !important;
+  background: rgb(118 118 128 / 0.12) !important;
+  color: #000;
   height: 32px !important;
   text-align: center;
 }
-#numPages { color: #5b606a; }
+#numPages { color: rgb(60 60 67 / 0.6); }
 
 /* Dar ekranda: yakınlaştırma düğmeleri yerine iki parmakla yakınlaştırma; ayraçlar gizli */
 @media all and (max-width: 600px) {
@@ -72,8 +73,8 @@
 
 /* Açılır ayar panelleri (renk, kalınlık, boyut) */
 .editorParamsToolbar, .doorHanger, .doorHangerRight {
-  border-radius: 16px !important;
-  box-shadow: 0 6px 24px rgb(0 0 0 / 0.18) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 10px 40px rgb(0 0 0 / 0.16) !important;
   border: 0 !important;
 }
 .editorParamsToolbar .editorParamsLabel { font-size: 14px; }
@@ -90,10 +91,14 @@
   display: flex;
   gap: 4px;
   padding: 6px;
-  background: #ffffff;
+  background: rgb(255 255 255 / 0.82);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border: 0.5px solid rgb(60 60 67 / 0.18);
   border-radius: 999px;
-  box-shadow: 0 4px 18px rgb(0 0 0 / 0.22);
-  font: 500 13px/1 Roboto, "Noto Sans", sans-serif;
+  box-shadow: 0 8px 30px rgb(0 0 0 / 0.14);
+  font: 500 14px/1 -apple-system, Roboto, "Noto Sans", sans-serif;
+  letter-spacing: -0.1px;
 }
 #cakiEditBar[hidden] { display: none; }
 #cakiEditBar button {
@@ -106,15 +111,15 @@
   border: 0;
   border-radius: 999px;
   background: transparent;
-  color: #1f2329;
+  color: #007aff;
   font: inherit;
 }
-#cakiEditBar button:active { background: rgb(0 0 0 / 0.08); }
+#cakiEditBar button:active { background: rgb(118 118 128 / 0.16); }
 #cakiEditBar button[disabled] { opacity: 0.35; }
 #cakiEditBar button[hidden] { display: none; }
 #cakiEditBar button svg { width: 20px; height: 20px; fill: currentColor; }
-#cakiEditBar #cakiDelete { color: #b3261e; }
-#cakiEditBar #cakiDone { background: var(--caki-primary); color: #fff; }
+#cakiEditBar #cakiDelete { color: #ff3b30; }
+#cakiEditBar #cakiDone { background: var(--caki-primary); color: #fff; font-weight: 600; }
 
 /* Düzenleme ipucu */
 #cakiHint {
@@ -125,9 +130,11 @@
   z-index: 100000;
   padding: 8px 14px;
   border-radius: 999px;
-  background: rgb(32 33 36 / 0.88);
+  background: rgb(28 28 30 / 0.86);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
   color: #fff;
-  font: 13px/1.2 Roboto, "Noto Sans", sans-serif;
+  font: 13px/1.2 -apple-system, Roboto, "Noto Sans", sans-serif;
   pointer-events: none;
   transition: opacity 300ms ease;
   white-space: nowrap;

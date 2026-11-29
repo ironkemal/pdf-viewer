@@ -112,6 +112,7 @@ fun FileActionsDialogs(actions: FileActions) {
             title = "Silinsin mi?",
             text = "\"${doc.name}\" kalıcı olarak silinecek.",
             confirm = "Sil",
+            destructive = true,
             onDismiss = { actions.deleteTarget = null },
         ) {
             actions.deleteTarget = null
@@ -128,8 +129,10 @@ fun ColumnScope.FileMenuItems(doc: Doc, actions: FileActions, close: () -> Unit)
     if (doc.kind == FileKind.PDF || doc.kind == FileKind.IMAGE) {
         MenuItem("Yazdır", Icons.Default.Print) { close(); actions.print(doc) }
     }
+    MenuDivider()
     MenuItem("Yeniden adlandır", Icons.Default.DriveFileRenameOutline) { close(); actions.renameTarget = doc }
     MenuItem("Başka uygulamayla aç", Icons.AutoMirrored.Filled.OpenInNew) { close(); actions.openWith(doc) }
     MenuItem("Bilgi", Icons.Default.Info) { close(); actions.infoTarget = doc }
-    MenuItem("Sil", Icons.Default.Delete) { close(); actions.deleteTarget = doc }
+    MenuDivider()
+    MenuItem("Sil", Icons.Default.Delete, destructive = true) { close(); actions.deleteTarget = doc }
 }
