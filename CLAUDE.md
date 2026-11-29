@@ -23,6 +23,24 @@ video/ses, ZIP. Her dosyada: paylaş, yazdır, yeniden adlandır, sil, kopyasın
   `cacheDir/default-probe/` altındaki boş deneme dosyasını ACTION_VIEW ile açıp sistem penceresinde "Her zaman"
   seçtirir (ViewerActivity deneme dosyasını göstermez, sonucu toast'lar); başka uygulama varsayılansa onun
   "Varsayılan olarak aç" ayarını açar.
+- PDF araçları (`pdf/`): `PdfCore.kt` (PDFBox — pdfbox-android 2.0.27: organize/merge, splitEach, sayfa numarası,
+  filigran, şifre koy/kaldır, metin katmanı, metin çıkarma; döndürülmüş sayfalar `drawUpright` ile), `PdfAndroid.kt`
+  (PDFBoxResourceLoader.init, küçültme = resimleri JPEG'e yeniden sıkıştırma, PdfRenderer ile JPG'ye çevirme,
+  küçük resim), `Ocr.kt` (ML Kit play-services text-recognition; taranmış sayfalara görünmez metin katmanı),
+  `PdfToolsActivity` (araç listesi + sonuç penceresi), `PdfOrganizer` (küçük resim ızgarası). Sonuçlar özgün dosyanın
+  yanına "ad (numaralı).pdf" gibi yeni dosya olarak kaydedilir (`PdfFiles.saveNew/saveMany`).
+- Çöp kutusu (`Trash.kt`, `ui/TrashScreen.kt`): silinenler `<bellek>/.InfinityFile-CopKutusu/<id>/` altına taşınır,
+  30 gün sonra açılışta silinir. Yolu bilinmeyen/yazılamayan dosyalar kalıcı silinir. Tüm "Sil"ler `Trash.deleteOrTrash`.
+- PDF okuma (`web/caki.js` → `caki.reader`): gece modu (CSS filtre), yer imleri (localStorage, belge parmak izine göre),
+  sayfa metni → `CakiAndroid.onPageText` (sesli okuma `viewer/ReadAloud.kt`), tam ekran. Kalınan sayfa pdf.js'in
+  ViewHistory'si ile; DİKKAT: görüntüleyici URL'sine `#...` eki koyma, ilk görünümü ezer ve kalınan sayfa açılmaz.
+  Kayıtlı imza pdf.js'in kendi özelliği ("İmzayı kaydet"), localStorage'da.
+- Diğer: listelerde küçük resim (`ui/Thumbnails.kt`), QR/barkod (`ui/QrScanner.kt`, play-services-code-scanner),
+  Word/metin→PDF (`android/print/PdfExporter.java` + `exportWebViewToPdf`), metin düzenleyici (`viewer/TextEditor.kt`),
+  depolama temizliği (`StorageScan.kt`, `ui/StorageScreen.kt`), içerikte arama (`ContentSearch.kt`, metin önbelleği
+  `cacheDir/textindex`), uygulama kilidi (`AppLock.kt` + `ui/LockGate.kt`, androidx.biometric; aktiviteler
+  FragmentActivity), gizli kasa (`Vault.kt`: Keystore AES-GCM, 1 MB'lık parçalar, `filesDir/vault`), ses kaydedici
+  (`ui/RecorderScreen.kt`). Uygulama simgesi kısayolları `res/xml/shortcuts.xml` → `MainActivity` aksiyonları.
 - Marka/reklam alanı kullanıcı tarafından başka oturumda eklenecek.
 
 ## Yapı
@@ -52,6 +70,9 @@ video/ses, ZIP. Her dosyada: paylaş, yazdır, yeniden adlandır, sil, kopyasın
   Gradle derlemesi burada çalışmaz → APK GitHub Actions'ta (`.github/workflows/android.yml`) derlenir;
   her derleme `apk-son` etiketli ön sürüme `InfinityFile.apk` olarak yüklenir.
 - Kotlin derleme hataları ancak CI logundan görülür: `mcp__github__actions_list` + `get_job_logs (failed_only)`.
+- PDFBox kodu burada denenebilir: scratchpad'de küçük bir JVM Gradle projesi (`org.apache.pdfbox:pdfbox:2.0.27`),
+  `PdfCore.kt`'yi `sed 's/com\.tom_roush\.pdfbox/org.apache.pdfbox/g'` ile kopyalayıp `gradle run`; API aynı.
+  Kotlin derlemesi yerel gradle ile çalışıyor (plugins.gradle.org ve Maven Central açık).
 - JS tarafı burada test edilebilir: Playwright ile `https://appassets.androidplatform.net/**` isteklerini
   `page.route` ile `app/src/main/assets`'ten sunup `viewer.html?file=/doc/x/a.pdf` açılır; `window.CakiAndroid`
   `addInitScript` ile taklit edilir. Kaydedilen PDF `pypdfium2` / `pdftoppm` ile çizdirilip kontrol edilir.
