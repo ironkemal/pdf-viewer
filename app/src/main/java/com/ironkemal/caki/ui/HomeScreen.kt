@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DriveFileMove
 import androidx.compose.material.icons.filled.FolderZip
 import androidx.compose.material.icons.filled.MergeType
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.Share
@@ -155,6 +156,7 @@ fun HomeScreen(request: androidx.compose.runtime.MutableState<com.ironkemal.caki
     var defaultsDialog by remember { mutableStateOf(false) }
     var topMenu by remember { mutableStateOf(false) }
     var showTrash by rememberSaveable { mutableStateOf(false) }
+    val qr = rememberQrScanner()
 
     // Kısayollardan / başka ekranlardan gelen istekler
     val req = request?.value
@@ -164,6 +166,7 @@ fun HomeScreen(request: androidx.compose.runtime.MutableState<com.ironkemal.caki
             com.ironkemal.caki.HomeRequest.Scan -> scanner.start()
             com.ironkemal.caki.HomeRequest.Recents -> { tab = 1; showTrash = false }
             com.ironkemal.caki.HomeRequest.Trash -> showTrash = true
+            com.ironkemal.caki.HomeRequest.Qr -> qr.start()
             null -> {}
         }
         if (req != null) request?.value = null
@@ -195,6 +198,11 @@ fun HomeScreen(request: androidx.compose.runtime.MutableState<com.ironkemal.caki
                         Box {
                             IconButton(onClick = { topMenu = true }) { Icon(Icons.Default.MoreVert, "Diğer") }
                             DropdownMenu(expanded = topMenu, onDismissRequest = { topMenu = false }) {
+                                DropdownMenuItem(
+                                    text = { Text("QR / barkod okut") },
+                                    leadingIcon = { Icon(Icons.Default.QrCodeScanner, null) },
+                                    onClick = { topMenu = false; qr.start() },
+                                )
                                 DropdownMenuItem(
                                     text = { Text("Çöp kutusu") },
                                     leadingIcon = { Icon(Icons.Default.Delete, null) },
@@ -406,6 +414,8 @@ private fun FileRow(
     selectKey: String? = null,
     selectDoc: Doc? = null,
     selection: SelectionState? = null,
+    /** Küçük resim için dosya (PDF/resim/video) */
+    thumb: File? = null,
 ) {
     val ctx = LocalContext.current
     var open by remember { mutableStateOf(false) }
@@ -419,7 +429,7 @@ private fun FileRow(
         leadingContent = {
             if (selected) Icon(Icons.Default.CheckCircle, "Seçili", tint = MaterialTheme.colorScheme.primary)
             else if (kind == null) Icon(Icons.Default.Folder, null, tint = MaterialTheme.colorScheme.primary)
-            else Icon(iconFor(kind), null, tint = colorFor(kind))
+            else FileThumb(thumb, kind)
         },
         colors = if (selected) androidx.compose.material3.ListItemDefaults.colors(
             containerColor = MaterialTheme.colorScheme.secondaryContainer,
@@ -497,6 +507,7 @@ private fun RecentsTab(refresh: Int, actions: FileActions, selection: SelectionS
                 starKey = keyOf(item),
                 selectKey = item.uri,
                 selectDoc = itemDoc,
+                thumb = itemDoc.file,
                 selection = selection,
                 name = item.name,
                 subtitle = Fmt.size(item.size) + " · " + Fmt.date(item.openedAt),
@@ -612,6 +623,7 @@ private fun DocumentsTab(refresh: Int, query: String, actions: FileActions, sele
                         selectKey = e.file.absolutePath,
                         selectDoc = doc,
                         selection = selection,
+                        thumb = e.file,
                         name = e.name,
                         subtitle = Fmt.size(e.size) + " · " + Fmt.date(e.modified) + " · " +
                             (e.file.parentFile?.name ?: ""),
@@ -746,6 +758,7 @@ private fun FoldersTab(
                             selectKey = e.file.absolutePath,
                             selectDoc = doc,
                             selection = selection,
+                            thumb = e.file,
                             name = e.name,
                             subtitle = Fmt.size(e.size) + " · " + Fmt.date(e.modified),
                             kind = e.kind,

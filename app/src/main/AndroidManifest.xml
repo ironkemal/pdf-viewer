@@ -12,6 +12,10 @@
         tools:ignore="ScopedStorage" />
 
     <queries>
+        <!-- Sesli okuma (TextToSpeech) motorunu bulabilmek için -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:mimeType="*/*" />
@@ -26,6 +30,11 @@
         android:requestLegacyExternalStorage="true"
         android:supportsRtl="true"
         android:theme="@style/Theme.Caki">
+
+        <!-- ML Kit: metin tanıma ve barkod modülleri kurulumda indirilsin -->
+        <meta-data
+            android:name="com.google.mlkit.vision.DEPENDENCIES"
+            android:value="ocr,barcode_ui" />
 
         <activity
             android:name=".MainActivity"

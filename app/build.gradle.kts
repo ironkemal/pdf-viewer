@@ -80,6 +80,9 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     // PDF araçları: birleştir, böl, döndür, sayfa numarası, filigran, şifre, küçült
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
+    // Cihaz içi metin tanıma (OCR) ve QR/barkod okuyucu (Google Play hizmetleri; model Play üzerinden iner)
+    implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.0")
+    implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     // Belge tarayıcı: kenar algılama, köşe düzeltme, filtreler, çok sayfa, galeriden ekleme (Google Play hizmetleri)
     implementation("com.google.android.gms:play-services-mlkit-document-scanner:16.0.0-beta1")
 

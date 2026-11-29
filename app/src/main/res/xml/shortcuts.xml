@@ -13,6 +13,17 @@
             android:targetClass="com.ironkemal.caki.MainActivity" />
     </shortcut>
     <shortcut
+        android:shortcutId="qr"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_qr"
+        android:shortcutShortLabel="@string/shortcut_qr"
+        android:shortcutLongLabel="@string/shortcut_qr">
+        <intent
+            android:action="com.ironkemal.caki.QR"
+            android:targetPackage="com.ironkemal.caki"
+            android:targetClass="com.ironkemal.caki.MainActivity" />
+    </shortcut>
+    <shortcut
         android:shortcutId="recents"
         android:enabled="true"
         android:icon="@drawable/ic_shortcut_recent"

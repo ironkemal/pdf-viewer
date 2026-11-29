@@ -18,6 +18,9 @@ import java.io.InputStream
 /** Düzenleyicideki bir sayfa: [source] kaynak dosyanın sırası, [index] sayfa (0'dan), [rotate] ek döndürme. */
 data class PageRef(val source: Int, val index: Int, val rotate: Int = 0)
 
+/** OCR ile bulunan bir satır; koordinatlar sayfanın görünen yönünde, sol üstten, punto (pt) cinsinden. */
+data class OcrLine(val text: String, val left: Float, val top: Float, val right: Float, val bottom: Float)
+
 class PdfPasswordException(message: String) : Exception(message)
 
 enum class NumberPosition(val label: String) { BOTTOM_CENTER("Alt orta"), BOTTOM_RIGHT("Alt sağ"), TOP_RIGHT("Üst sağ") }
@@ -187,6 +190,72 @@ object PdfCore {
             doc.isAllSecurityToBeRemoved = password != null
             doc.save(out)
         }
+    }
+
+    /** Sayfada zaten seçilebilir metin var mı? (OCR gereksiz) */
+    fun pageHasText(file: File, pageIndex: Int, minChars: Int = 20): Boolean = load(file).use { doc ->
+        val st = com.tom_roush.pdfbox.text.PDFTextStripper()
+        st.startPage = pageIndex + 1
+        st.endPage = pageIndex + 1
+        st.getText(doc).count { !it.isWhitespace() } >= minChars
+    }
+
+    /** Seçilebilir metni olan sayfaların sırası (0'dan). */
+    fun pagesWithText(file: File, minChars: Int = 20): Set<Int> = load(file).use { doc ->
+        val st = com.tom_roush.pdfbox.text.PDFTextStripper()
+        (0 until doc.numberOfPages).filter { i ->
+            st.startPage = i + 1
+            st.endPage = i + 1
+            try { st.getText(doc).count { !it.isWhitespace() } >= minChars } catch (_: Exception) { false }
+        }.toSet()
+    }
+
+    /** Görünen sayfa boyutu (döndürme uygulanmış), punto. */
+    fun visibleSizes(file: File): List<Pair<Float, Float>> = load(file).use { doc ->
+        doc.pages.map { p ->
+            val b = p.cropBox
+            if (norm(p.rotation) % 180 == 90) b.height to b.width else b.width to b.height
+        }
+    }
+
+    /**
+     * Taranmış sayfalara görünmez (seçilebilir/aranabilir) metin katmanı ekler.
+     * [lines]: sayfa sırası → satırlar.
+     */
+    fun addTextLayer(src: File, out: File, lines: Map<Int, List<OcrLine>>, fontData: () -> InputStream) {
+        load(src).use { doc ->
+            val font = fontData().use { PDType0Font.load(doc, it) }
+            doc.pages.forEachIndexed { i, page ->
+                val list = lines[i].orEmpty().filter { it.text.isNotBlank() }
+                if (list.isEmpty()) return@forEachIndexed
+                drawUpright(doc, page) { cs, _, h ->
+                    cs.setRenderingMode(com.tom_roush.pdfbox.pdmodel.graphics.state.RenderingMode.NEITHER)
+                    for (ln in list) {
+                        val text = ln.text.filter { ch -> ch >= ' ' }
+                        val boxW = (ln.right - ln.left).coerceAtLeast(1f)
+                        val boxH = (ln.bottom - ln.top).coerceAtLeast(1f)
+                        val size = boxH * 0.85f
+                        val unit = try { font.getStringWidth(text) / 1000f } catch (_: Exception) { continue }
+                        if (unit <= 0f) continue
+                        val natural = unit * size
+                        cs.beginText()
+                        cs.setFont(font, size)
+                        cs.setHorizontalScaling((boxW / natural * 100f).coerceIn(10f, 1000f))
+                        cs.newLineAtOffset(ln.left, h - ln.bottom + boxH * 0.2f)
+                        try { cs.showText(text) } catch (_: Exception) {}
+                        cs.endText()
+                    }
+                }
+            }
+            doc.save(out)
+        }
+    }
+
+    /** PDF'teki tüm seçilebilir metin (sayfa ayraçlarıyla). */
+    fun extractText(file: File): String = load(file).use { doc ->
+        val st = com.tom_roush.pdfbox.text.PDFTextStripper()
+        st.pageEnd = "\n\n"
+        st.getText(doc)
     }
 
     /** PDF'i açılış şifresiyle korur (AES-128). */

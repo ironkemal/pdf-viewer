@@ -28,6 +28,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CallSplit
 import androidx.compose.material.icons.filled.Compress
+import androidx.compose.material.icons.filled.DocumentScanner
+import androidx.compose.material.icons.filled.TextSnippet
 import androidx.compose.material.icons.filled.FormatListNumbered
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Lock
@@ -104,9 +106,11 @@ class PdfToolsActivity : ComponentActivity() {
     private var error by mutableStateOf<String?>(null)
     private var screen by mutableStateOf("menu")
     private var organizeAdd by mutableStateOf(false)
-    private var busy by mutableStateOf<String?>(null)
+    var busy by mutableStateOf<String?>(null)
     private var result by mutableStateOf<PdfResult?>(null)
     private var resultNote by mutableStateOf<String?>(null)
+    private var extracted by mutableStateOf<String?>(null)
+    private var showResultText by mutableStateOf(false)
     private var passwordAsk by mutableStateOf<Triple<String, Boolean, CompletableDeferred<String?>>?>(null)
 
     suspend fun askPassword(name: String, wrong: Boolean): String? {
@@ -149,6 +153,8 @@ class PdfToolsActivity : ComponentActivity() {
             try {
                 val r = block()
                 if (r != null) result = r
+            } catch (e: Ocr.NotReady) {
+                toast(this@PdfToolsActivity, e.message ?: "")
             } catch (e: PdfPasswordException) {
                 toast(this@PdfToolsActivity, e.message ?: "Şifre hatası")
             } catch (e: OutOfMemoryError) {
@@ -185,7 +191,20 @@ class PdfToolsActivity : ComponentActivity() {
         }
         busy?.let { BusyDialog(it) }
         result?.let { r ->
-            ResultDialog(r, resultNote, onDismiss = { result = null; resultNote = null })
+            if (showResultText && r.text != null) {
+                com.ironkemal.caki.ui.TextResultDialog("Tanınan metin", r.text, onDismiss = { showResultText = false })
+            } else ResultDialog(r, resultNote, onDismiss = { result = null; resultNote = null })
+        }
+        extracted?.let { t ->
+            com.ironkemal.caki.ui.TextResultDialog("Metin", t, onDismiss = { extracted = null },
+                extraLabel = "TXT kaydet", onExtra = {
+                    val base = sources.first().doc
+                    extracted = null
+                    runTool("Kaydetme") {
+                        val f = File(PdfFiles.tempDir(this@PdfToolsActivity), "x.txt").apply { writeText(t) }
+                        PdfFiles.saveNew(this@PdfToolsActivity, base, f, PdfFiles.baseName(base.name) + ".txt")
+                    }
+                })
         }
     }
 
@@ -227,6 +246,8 @@ class PdfToolsActivity : ComponentActivity() {
                     add(Tool("split", "Her sayfayı ayrı PDF yap", "Sayfalar bir klasöre ayrı dosyalar olarak kaydedilir", Icons.Default.CallSplit))
                     add(Tool("numbers", "Sayfa numarası ekle", "Altta ya da üstte \"1 / 5\" gibi", Icons.Default.FormatListNumbered))
                     add(Tool("watermark", "Filigran ekle", "Her sayfaya çapraz, soluk yazı (ör. KOPYA)", Icons.Default.WaterDrop))
+                    add(Tool("ocr", "Metni tanı (taranmış PDF)", "Taranmış sayfalardaki yazıyı okur; aranabilir, kopyalanabilir PDF yapar", Icons.Default.DocumentScanner))
+                    add(Tool("text", "Metni çıkar", "Tüm yazıyı kopyalanabilir metin olarak gösterir", Icons.Default.TextSnippet))
                     add(Tool("compress", "Küçült", "Resimleri sıkıştırarak dosya boyutunu azalt", Icons.Default.Compress))
                     add(Tool("images", "Resimlere çevir (JPG)", "Her sayfa ayrı resim olarak kaydedilir", Icons.Default.Image))
                     if (src.wasEncrypted) add(Tool("unlock", "Şifreyi kaldır", "Şifresiz bir kopya kaydedilir", Icons.Default.LockOpen))
@@ -247,6 +268,26 @@ class PdfToolsActivity : ComponentActivity() {
                                     PdfFiles.saveMany(this@PdfToolsActivity, base, files, "$name (sayfalar)")
                                 }
                                 "compress", "numbers", "watermark", "lock" -> dialog = t.id
+                                "ocr" -> runTool("Metin tanıma") {
+                                    val out = File(PdfFiles.tempDir(this@PdfToolsActivity), "x.pdf")
+                                    val (n, text) = Ocr.makeSearchable(this@PdfToolsActivity, src.work, out) { i, total ->
+                                        busy = "Metin tanınıyor ($i/$total)"
+                                    }
+                                    if (n == 0) {
+                                        toast(this@PdfToolsActivity, "Tanınacak taranmış sayfa yok; bu PDF'in metni zaten seçilebilir. \"Metni çıkar\"ı deneyin.")
+                                        null
+                                    } else {
+                                        resultNote = "$n sayfada metin tanındı. Artık PDF'te arama yapabilir, yazıyı seçip kopyalayabilirsiniz."
+                                        val r = PdfFiles.saveNew(this@PdfToolsActivity, base, out, "$name (aranabilir).pdf")
+                                        PdfResult(r.docs, r.where, r.folder, text)
+                                    }
+                                }
+                                "text" -> runTool("Metin çıkarma") {
+                                    val t = withContext(Dispatchers.IO) { PdfCore.extractText(src.work) }.trim()
+                                    if (t.isEmpty()) toast(this@PdfToolsActivity, "Seçilebilir metin yok; taranmış bir PDF olabilir. \"Metni tanı\"yı deneyin.")
+                                    else extracted = t
+                                    null
+                                }
                                 "images" -> runTool("Resimlere çevirme") {
                                     val dir = PdfFiles.tempDir(this@PdfToolsActivity)
                                     val files = withContext(Dispatchers.IO) { PdfAndroid.toImages(src.work, dir, name) }
@@ -328,6 +369,9 @@ class PdfToolsActivity : ComponentActivity() {
                     Text("Konum: ${r.where}", style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (note != null) { Spacer(Modifier.height(6.dp)); Text(note) }
+                    if (r.text != null) {
+                        TextButton(onClick = { showResultText = true }) { Text("Tanınan metni göster / kopyala") }
+                    }
                 }
             },
             confirmButton = {

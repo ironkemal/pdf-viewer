@@ -15,7 +15,7 @@ import java.io.File
 class PdfSource(val doc: Doc, val work: File, val wasEncrypted: Boolean)
 
 /** Kaydedilen sonuç: tek dosya ya da bir klasördeki birden çok dosya. */
-class PdfResult(val docs: List<Doc>, val where: String, val folder: File? = null)
+class PdfResult(val docs: List<Doc>, val where: String, val folder: File? = null, val text: String? = null)
 
 object PdfFiles {
 

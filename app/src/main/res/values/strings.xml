@@ -5,4 +5,5 @@
     <string name="shortcut_scan_long">Belge tara (PDF)</string>
     <string name="shortcut_recents">Son açılanlar</string>
     <string name="shortcut_trash">Çöp kutusu</string>
+    <string name="shortcut_qr">QR okut</string>
 </resources>

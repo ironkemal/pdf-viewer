@@ -32,6 +32,8 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.PhotoSizeSelectLarge
+import androidx.compose.material.icons.filled.TextSnippet
 import androidx.compose.material.icons.filled.RotateLeft
 import androidx.compose.material.icons.filled.RotateRight
 import androidx.compose.material.icons.filled.Save
@@ -119,6 +121,8 @@ fun ImageViewer(doc: Doc, onBack: () -> Unit, onDocChanged: (Doc) -> Unit, onDel
     var mode by remember { mutableStateOf(EditMode.VIEW) }
     var askUnsaved by remember { mutableStateOf(false) }
     var askSave by remember { mutableStateOf(false) }
+    var ocrText by remember { mutableStateOf<String?>(null) }
+    var resizing by remember { mutableStateOf(false) }
 
     // Çizim
     val strokes = remember { mutableStateListOf<InkStroke>() }
@@ -300,6 +304,15 @@ fun ImageViewer(doc: Doc, onBack: () -> Unit, onDocChanged: (Doc) -> Unit, onDel
             }
         },
         extraMenu = { close ->
+            MenuItem("Metni tanı (OCR)", Icons.Default.TextSnippet) {
+                close()
+                controller.run("Metin tanınamadı") {
+                    flatten()
+                    val b = bitmap ?: return@run
+                    ocrText = com.ironkemal.caki.pdf.Ocr.recognize(b)
+                }
+            }
+            MenuItem("Boyutlandır / küçült", Icons.Default.PhotoSizeSelectLarge) { close(); resizing = true }
             MenuItem("PDF'e dönüştür", Icons.Default.PictureAsPdf) {
                 close()
                 controller.run("PDF oluşturulamadı") {
@@ -547,6 +560,22 @@ fun ImageViewer(doc: Doc, onBack: () -> Unit, onDocChanged: (Doc) -> Unit, onDel
         )
     }
 
+    ocrText?.let { t ->
+        com.ironkemal.caki.ui.TextResultDialog("Tanınan metin", t, onDismiss = { ocrText = null })
+    }
+    if (resizing) {
+        val b = bitmap
+        ResizeDialog(b?.width ?: 0, b?.height ?: 0, onDismiss = { resizing = false }) { maxSide, quality ->
+            resizing = false
+            controller.run("Küçültülemedi") {
+                flatten()
+                val src = bitmap ?: return@run
+                val out = withContext(Dispatchers.IO) { ImageIO.resizedJpeg(ctx, src, maxSide, quality, doc.name) }
+                val saved = com.ironkemal.caki.pdf.PdfFiles.saveNew(ctx, doc, out, out.name)
+                toast(ctx, "Kaydedildi: ${saved.docs[0].name} (${com.ironkemal.caki.ui.Fmt.size(out.length())}, ${saved.where})")
+            }
+        }
+    }
     if (askSave) {
         AlertDialog(
             onDismissRequest = { askSave = false },

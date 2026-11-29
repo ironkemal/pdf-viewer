@@ -101,8 +101,20 @@ fun ViewerScaffold(
     topActions: @Composable RowScope.() -> Unit = {},
     extraMenu: @Composable ColumnScope.(close: () -> Unit) -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
+    /** Tam ekran: üst çubuk ve sistem çubukları gizlenir. */
+    fullscreen: Boolean = false,
     content: @Composable (PaddingValues) -> Unit,
 ) {
+    val view = androidx.compose.ui.platform.LocalView.current
+    androidx.compose.runtime.DisposableEffect(fullscreen) {
+        val window = (view.context as? android.app.Activity)?.window
+        val c = window?.let { androidx.core.view.WindowCompat.getInsetsController(it, view) }
+        if (fullscreen) {
+            c?.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            c?.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+        }
+        onDispose { c?.show(androidx.core.view.WindowInsetsCompat.Type.systemBars()) }
+    }
     val ctx = LocalContext.current
     var menu by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
@@ -122,7 +134,7 @@ fun ViewerScaffold(
 
     Scaffold(
         topBar = {
-            Column {
+            if (!fullscreen) Column {
                 TopAppBar(
                     navigationIcon = {
                         IconButton(onClick = onBack) {
@@ -189,7 +201,7 @@ fun ViewerScaffold(
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             }
         },
-        bottomBar = bottomBar,
+        bottomBar = { if (!fullscreen) bottomBar() },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             content(PaddingValues())

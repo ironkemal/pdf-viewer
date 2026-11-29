@@ -15,6 +15,7 @@ sealed class HomeRequest {
     data object Scan : HomeRequest()
     data object Recents : HomeRequest()
     data object Trash : HomeRequest()
+    data object Qr : HomeRequest()
 }
 
 class MainActivity : ComponentActivity() {
@@ -23,6 +24,7 @@ class MainActivity : ComponentActivity() {
         const val ACTION_SCAN = "com.ironkemal.caki.SCAN"
         const val ACTION_RECENTS = "com.ironkemal.caki.RECENTS"
         const val ACTION_TRASH = "com.ironkemal.caki.TRASH"
+        const val ACTION_QR = "com.ironkemal.caki.QR"
     }
 
     private val request = mutableStateOf<HomeRequest?>(null)
@@ -47,6 +49,7 @@ class MainActivity : ComponentActivity() {
             intent.action == ACTION_SCAN -> HomeRequest.Scan
             intent.action == ACTION_RECENTS -> HomeRequest.Recents
             intent.action == ACTION_TRASH -> HomeRequest.Trash
+            intent.action == ACTION_QR -> HomeRequest.Qr
             else -> request.value
         }
     }
