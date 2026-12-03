@@ -40,12 +40,15 @@ jobs:
         env:
           KS_B64: ${{ secrets.CAKI_KEYSTORE_B64 }}
           KS_PASS: ${{ secrets.CAKI_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.CAKI_KEY_ALIAS }}
         run: |
           DIR="$HOME/.caki-signing"
           mkdir -p "$DIR"
           if [ -n "$KS_B64" ]; then
-            echo "$KS_B64" | base64 -d > "$DIR/secret.jks"
-            echo "CAKI_KEYSTORE=$DIR/secret.jks" >> "$GITHUB_ENV"
+            # Google Play yükleme anahtarı (PKCS12). Play App Signing açık: kullanıcıya giden imza Google'da.
+            echo "$KS_B64" | base64 -d > "$DIR/secret.p12"
+            echo "CAKI_KEYSTORE=$DIR/secret.p12" >> "$GITHUB_ENV"
+            echo "CAKI_KEY_ALIAS=${KS_ALIAS:-upload}" >> "$GITHUB_ENV"
             echo "::add-mask::$KS_PASS"
             echo "CAKI_KEYSTORE_PASSWORD=$KS_PASS" >> "$GITHUB_ENV"
             echo "generated=false" >> "$GITHUB_OUTPUT"
@@ -74,11 +77,22 @@ jobs:
       - name: Testler
         run: ./gradlew --no-daemon testReleaseUnitTest
 
-      - name: APK derle
-        run: ./gradlew --no-daemon assembleRelease
+      - name: APK ve AAB derle
+        run: ./gradlew --no-daemon assembleRelease bundleRelease
 
-      - name: APK adını düzenle
-        run: cp app/build/outputs/apk/release/app-release.apk InfinityFile.apk
+      - name: Dosya adlarını düzenle
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk InfinityFile.apk
+          cp app/build/outputs/bundle/release/app-release.aab "InfinityFile-1.0.${GITHUB_RUN_NUMBER}.aab"
+          echo "AAB=InfinityFile-1.0.${GITHUB_RUN_NUMBER}.aab" >> "$GITHUB_ENV"
+
+      # Play'e yüklenecek AAB yükleme anahtarıyla (CN=InfinityMade) imzalı olmalı, önbellekteki geçici anahtarla değil.
+      - name: İmzayı göster
+        run: |
+          keytool -printcert -jarfile "$AAB" | grep -E "Owner|SHA256:" | head -3 || true
+          if ! keytool -printcert -jarfile "$AAB" | grep -q "CN=InfinityMade"; then
+            echo "::warning::AAB Play yükleme anahtarıyla imzalı DEĞİL (CAKI_KEYSTORE_B64 secret'ı eksik). Bu AAB Play'e yüklenmemeli."
+          fi
 
       # Görüntüleyicilerin çalışması için şart olan dosyalar APK'da mı? (bir kez .gitignore yüzünden eksik kaldı)
       - name: APK içeriğini doğrula
@@ -98,6 +112,11 @@ jobs:
           name: InfinityFile-apk
           path: InfinityFile.apk
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: InfinityFile-aab
+          path: ${{ env.AAB }}
+
       # Telefondan kolay indirmek için: her başarılı derleme "Çakı (son sürüm)" yayınını günceller.
       - name: Yayını güncelle
         env:
@@ -105,7 +124,7 @@ jobs:
         run: |
           TAG="apk-son"
           gh release delete "$TAG" --yes --cleanup-tag || true
-          gh release create "$TAG" InfinityFile.apk \
+          gh release create "$TAG" InfinityFile.apk "$AAB" \
             --target "$GITHUB_SHA" \
             --prerelease \
             --title "Infinity File (son sürüm) — ${GITHUB_REF_NAME} #${GITHUB_RUN_NUMBER}" \
