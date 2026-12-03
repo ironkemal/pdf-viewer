@@ -58,3 +58,13 @@ video/ses, ZIP. Her dosyada: paylaş, yazdır, yeniden adlandır, sil, kopyasın
   görünüme geçer ve nedeni (WebView sürümü + JS hataları) ekranda yazar.
 - Manifestte `*/*` VIEW filtresi kaldırıldı: APK kurulumunda da Çakı öneriliyordu. Açık MIME listesi kullanılıyor.
 - İmza anahtarını (keystore + şifre) repoya commit'lemek oturumun güvenlik denetimince engellendi.
+
+## Google Play (2026-12)
+- Tüm Play Console cevapları, mağaza metinleri ve yayın akışı: `docs/google-play.md`. Konsolda yayın için ajana verilecek görev: `docs/MASTER-PROMPT.md`.
+- Hedef API 36 (AGP 8.11.1, Gradle 8.14.3). CI her derlemede `InfinityFile-1.0.<N>.aab` üretir (`apk-son` sürümü).
+- Yükleme anahtarı repoda değil: `CAKI_KEYSTORE_B64` / `CAKI_KEYSTORE_PASSWORD` / `CAKI_KEY_ALIAS` secret'ları (PKCS12, alias `upload`, CN=InfinityMade).
+  Secret yoksa CI önbellekteki geçici anahtara düşer ve "imzalı DEĞİL" uyarısı verir → o AAB Play'e yüklenmez.
+- Mağaza görselleri `store/`: simge/öne çıkan görsel `make_graphics.py`, örnek belgeler `make_samples.py`, ekran görüntüleri + izin demo videosu
+  "Mağaza ekran görüntüleri" workflow'u (`store/shoot.py`, emülatör). Gizlilik sayfası kaynağı `store/infinity-file-gizlilik.html`
+  → infinitymade.de (`ironkemal/infinitymade-company`).
+- ML Kit Document Scanner birleşik manifeste `INTERNET` ekler ve Google'a tanılama verisi gönderir → Veri güvenliği formunda beyan edildi.

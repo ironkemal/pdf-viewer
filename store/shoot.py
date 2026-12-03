@@ -40,8 +40,25 @@ def shot(name):
     print("shot", name, flush=True)
 
 
+REC = None  # None: normal; list: koordinatları biriktir; iterator: kayıttaki koordinatlara dokun
+
+
+def touch(x, y, long=False):
+    if long:
+        sh("input", "swipe", str(x), str(y), str(x), str(y), "900")
+    else:
+        sh("input", "tap", str(x), str(y))
+
+
 def tap_text(text, long=False, timeout=15):
-    """uiautomator ile ekrandaki metni bulup dokunur."""
+    """uiautomator ile ekrandaki metni bulup dokunur. Video kaydı sırasında uiautomator çalışmadığı için
+    demo iki geçişte çekilir: önce koordinatlar toplanır (REC=list), sonra kayıt açıkken tekrar oynatılır."""
+    global REC
+    if REC is not None and not isinstance(REC, list):
+        xy = next(REC)
+        if xy:
+            touch(*xy, long=long)
+        return bool(xy)
     end = time.time() + timeout
     while time.time() < end:
         sh("uiautomator", "dump", "/sdcard/ui.xml")
@@ -50,13 +67,22 @@ def tap_text(text, long=False, timeout=15):
             if m.group(1) == text:
                 x1, y1, x2, y2 = map(int, m.groups()[1:])
                 x, y = (x1 + x2) // 2, (y1 + y2) // 2
-                if long:
-                    sh("input", "swipe", str(x), str(y), str(x), str(y), "900")
-                else:
-                    sh("input", "tap", str(x), str(y))
+                touch(x, y, long)
+                if isinstance(REC, list):
+                    REC.append((x, y))
+                return True
+        if text == "SWITCH":  # ayar ekranındaki anahtar (metni dile göre değişir)
+            m = re.search(r'<node [^>]*?class="android.widget.Switch"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml)
+            if m:
+                x1, y1, x2, y2 = map(int, m.groups())
+                touch((x1 + x2) // 2, (y1 + y2) // 2)
+                if isinstance(REC, list):
+                    REC.append(((x1 + x2) // 2, (y1 + y2) // 2))
                 return True
         time.sleep(1)
     print(f"!! bulunamadı: {text}", flush=True)
+    if isinstance(REC, list):
+        REC.append(None)
     return False
 
 
@@ -86,6 +112,31 @@ def open_file(name, wait=8):
     time.sleep(wait)
 
 
+def demo_flow():
+    sh("appops", "set", "--uid", PKG, "MANAGE_EXTERNAL_STORAGE", "ignore")
+    sh("am", "force-stop", PKG)
+    sh("am", "start", "-W", "-n", f"{PKG}/.MainActivity")
+    time.sleep(4)
+    tap_text("Dosyalar")
+    time.sleep(2)
+    tap_text("İzin ver")
+    time.sleep(4)
+    tap_text("SWITCH")
+    time.sleep(2)
+    sh("input", "keyevent", "KEYCODE_BACK")
+    time.sleep(4)
+    tap_text("Klasörler")
+    time.sleep(2)
+    tap_text("İndirilenler")
+    time.sleep(2)
+    tap_text("Kira Sözleşmesi.pdf", long=True)
+    time.sleep(3)
+    sh("input", "keyevent", "KEYCODE_BACK")
+    time.sleep(1)
+    tap_text("Kira Sözleşmesi.pdf")
+    time.sleep(10)
+
+
 def set_screen(size=None, density=None):
     sh("wm", "size", size or "reset")
     sh("wm", "density", density or "reset")
@@ -95,7 +146,7 @@ def set_screen(size=None, density=None):
 def series(prefix, full=True):
     open_home()
     shot(f"{prefix}-1-dosyalar")
-    open_file("Üyelik Başvuru Formu.pdf", 12)
+    open_file("Üyelik Başvuru Formu.pdf", 25)
     shot(f"{prefix}-2-pdf-form")
     if not full:
         return
@@ -126,35 +177,22 @@ def main():
     demo_bar()
     series("phone")
 
-    # İzin demosu (Play "Tüm dosyalara erişim" beyanı için): izin kartı → izin ver → dosyalar → klasör → yeniden adlandır/sil menüsü
-    sh("appops", "set", "--uid", PKG, "MANAGE_EXTERNAL_STORAGE", "default")
-    sh("am", "force-stop", PKG)
-    rec = subprocess.Popen(["adb", "shell", "screenrecord", "--time-limit", "60", "--bit-rate", "6000000", "/sdcard/demo.mp4"])
+    # İzin demosu (Play "Tüm dosyalara erişim" beyanı için): izin kartı → izin ver → dosyalar → klasör → menü → aç
+    global REC
+    REC = []
+    demo_flow()                      # 1. geçiş: koordinatları topla (kayıt yok)
+    coords = REC
+    print("demo koordinatları:", coords, flush=True)
+    REC = iter(coords)
+    rec = subprocess.Popen(["adb", "shell", "screenrecord", "--time-limit", "75", "--bit-rate", "6000000", "/sdcard/demo.mp4"])
     time.sleep(1)
-    sh("am", "start", "-W", "-n", f"{PKG}/.MainActivity")
-    time.sleep(4)
-    tap_text("İzin ver")
-    time.sleep(3)
-    # Ayar ekranındaki anahtar (Android sürümüne göre metin farklı olabilir)
-    if not tap_text("Allow access to manage all files", timeout=5):
-        tap_text("Tüm dosyaları yönetmek için erişime izin ver", timeout=3)
+    demo_flow()                      # 2. geçiş: kayıt açıkken aynı dokunuşlar
     time.sleep(2)
-    sh("input", "keyevent", "KEYCODE_BACK")
-    time.sleep(4)
-    tap_text("Klasörler")
-    time.sleep(2)
-    tap_text("Download")
-    time.sleep(2)
-    tap_text("Kira Sözleşmesi.pdf", long=True)
-    time.sleep(3)
-    sh("input", "keyevent", "KEYCODE_BACK")
-    time.sleep(1)
-    tap_text("Kira Sözleşmesi.pdf")
-    time.sleep(8)
-    rec.terminate()
     sh("pkill", "-INT", "screenrecord")
-    time.sleep(3)
+    rec.wait(timeout=20)
+    time.sleep(2)
     adb("pull", "/sdcard/demo.mp4", str(OUT / "izin-demo.mp4"))
+    REC = None
     sh("appops", "set", "--uid", PKG, "MANAGE_EXTERNAL_STORAGE", "allow")
 
     # 7" tablet ve 10" tablet
