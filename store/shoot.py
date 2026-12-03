@@ -121,7 +121,9 @@ def main():
     time.sleep(5)
     demo_bar()
 
-    # Telefon (emülatör profili pixel_6 → 1080x2400)
+    # Telefon: Play en-boy oranı en çok 2:1 → 1080x1920 (9:16)
+    set_screen("1080x1920", "420")
+    demo_bar()
     series("phone")
 
     # İzin demosu (Play "Tüm dosyalara erişim" beyanı için): izin kartı → izin ver → dosyalar → klasör → yeniden adlandır/sil menüsü

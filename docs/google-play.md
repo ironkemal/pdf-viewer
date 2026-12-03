@@ -1,0 +1,164 @@
+# Google Play — Infinity File (`com.ironkemal.caki`)
+
+Play Console'daki her soru için cevabımız ve bir satır gerekçe. Konsol **Almanca**; düğme/menü adları ekrandaki gibi
+Almanca yazıldı. Bir soru burada yoksa: aşağıdaki "Gerçekler" bölümünden cevabı türet, sonra buraya ekle (tarih + "görüldü").
+Uygulama değişirse (yeni izin, internet, hesap, reklam…) önce bu dosyayı ve gizlilik sayfasını güncelle.
+
+## 0. Gerçekler (cevapların dayanağı — 03.12.2026'da koddan ve derlenen APK'dan doğrulandı)
+| Konu | Durum |
+|---|---|
+| Hesap / giriş | Yok. Her özellik girişsiz çalışır. |
+| Reklam | Yok. Reklam SDK'sı yok. `AD_ID` izni yok. |
+| Sunucu / internet | Uygulamanın kendi sunucusu yok, kendi kodu internete çıkmaz (WebView'da `appassets.androidplatform.net` dışı istekler engelli). Birleşik manifestte `INTERNET`, `ACCESS_NETWORK_STATE` var: **ML Kit Document Scanner** (Google Play hizmetleri) ve onun `datatransport` telemetrisi getiriyor. |
+| ML Kit'in Google'a gönderdiği | Google'ın açıklaması (developers.google.com/ml-kit/android-data-disclosure): cihaz bilgisi, paket adı/sürüm, cihaz/kurulum kimlikleri, performans ölçümleri, API ayarları, hata kodları — **tanılama ve kullanım analizi** için; HTTPS ile şifreli; üçüncü taraflara aktarılmaz. Belge görüntülerinin gönderildiğine dair bir ifade yok. |
+| Dosyalar | Yalnız cihazda işlenir (pdf.js, mammoth, SheetJS, pdf-lib yerel varlık). Paylaş/yazdır yalnız kullanıcı seçince sistem paylaşım menüsü üzerinden. |
+| İzinler | `MANAGE_EXTERNAL_STORAGE` (dosya yöneticisi: listele, klasörde gez, yeniden adlandır, sil, yerine kaydet — **isteğe bağlı**, izinsiz de dosya seçici/başka uygulamadan açma çalışır), `READ_EXTERNAL_STORAGE` (≤API 32), `WRITE_EXTERNAL_STORAGE` (≤API 29), `INTERNET` + `ACCESS_NETWORK_STATE` (ML Kit). Konum, kamera (tarayıcı Play hizmetlerinin kendi ekranı), mikrofon, kişiler, bildirim, ön plan hizmeti **yok**. |
+| Kullanıcı içeriği / iletişim | Yok (kullanıcılar arası paylaşım, sohbet, yorum yok). |
+| Hedef API | compileSdk/targetSdk **36** (Ağustos 2026'dan beri zorunlu), minSdk 26. |
+| Dil | Uygulama arayüzü yalnız **Türkçe** → mağaza sayfası tr-TR. |
+| Yayıncı | Organizasyon hesabı **InfinityMade** (Play Console'da 3. uygulama; Infinity Muslim ve Praxura'dan sonra). Hesap bilgileri değiştirilmez. 12 test kullanıcısı/14 gün şartı yok → doğrudan Produktion. |
+
+## 1. Yayın dosyası (AAB) ve imza
+- CI (`.github/workflows/android.yml`) her push'ta `InfinityFile-1.0.<N>.aab` üretir → GitHub sürümü **`apk-son`**
+  (Actions artifact'i `InfinityFile-aab` de). İndirme:
+  `gh release download apk-son -R ironkemal/pdf-viewer -p "*.aab"` (olmazsa `gh api -H "Accept: application/octet-stream" repos/ironkemal/pdf-viewer/releases/assets/<id> > x.aab`).
+- **Yükleme anahtarı**: `C:\Users\Kemal Demir\Documents\InfinityFile-imza\upload.p12` (alias `upload`, şifre aynı klasörde `sifre.txt`).
+  GitHub secret'ları `CAKI_KEYSTORE_B64`, `CAKI_KEYSTORE_PASSWORD`, `CAKI_KEY_ALIAS` tanımlı olmalı. Tanımlamak (Kemal, Git Bash'te bir kez):
+  ```bash
+  cd "/c/Users/Kemal Demir/Documents/InfinityFile-imza"
+  base64 -w0 upload.p12 | gh secret set CAKI_KEYSTORE_B64 -R ironkemal/pdf-viewer
+  gh secret set CAKI_KEYSTORE_PASSWORD -R ironkemal/pdf-viewer < sifre.txt
+  gh secret set CAKI_KEY_ALIAS -R ironkemal/pdf-viewer --body upload
+  ```
+  Klasörü KeePassXC'ye de yedekle: kaybolursa Play Console'dan "Uploadschlüssel zurücksetzen" gerekir. Kontrol: CI logunda
+  "İmzayı göster" adımında `Owner: CN=InfinityMade, O=InfinityMade, C=DE` yazmalı; "imzalı DEĞİL" uyarısı varsa o AAB **yüklenmez**.
+- İlk yüklemede App-Signatur: **Von Google generierten Schlüssel verwenden** (Play App Signing; varsayılan). Anahtar sızarsa
+  Play Console'dan yükleme anahtarı sıfırlanabilir.
+- `versionCode` = GitHub Actions çalıştırma numarası (her derlemede artar). Aynı versionCode iki kez yüklenemez → yeni push.
+- Bilinen zararsız uyarı: "Mit diesem App Bundle ist keine Offenlegungsdatei verknüpft…" (R8 kapalı) → geç.
+
+## 2. App erstellen (geri alınamaz alanlar ⚠️)
+| Alan | Cevap |
+|---|---|
+| App-Name | `Infinity File` |
+| Standardsprache | Türkisch – tr-TR |
+| App oder Spiel | App |
+| Kostenlos oder kostenpflichtig | Kostenlos ⚠️ (sonradan ücretliye çevrilemez) |
+| Paketname (soruluyorsa) | `com.ironkemal.caki` ⚠️ (AAB'deki ile birebir; değişmez) |
+| Programmrichtlinien für Entwickler | ✅ |
+| Exportbestimmungen der USA | ✅ (yalnız standart HTTPS, kendi şifrelememiz yok) |
+
+## 3. Dashboard → App einrichten (Wichtige Angaben zu den Inhalten)
+| Görev | Cevap | Gerekçe |
+|---|---|---|
+| **Datenschutzerklärung festlegen** | `https://infinitymade.de/infinity-file-gizlilik.html` | Kaynak: `store/infinity-file-gizlilik.html` → `ironkemal/infinitymade-company` köküne. Gönderimden önce URL 200 dönmeli. |
+| **Anmeldedaten** (App-Zugriff) | "Alle Funktionen in meiner App sind ohne besonderen Zugriff verfügbar" (giriş gerekmez) | Hesap yok |
+| **Anzeigen** | Nein, meine App enthält keine Werbung | |
+| **Einstufung des Inhalts** | Kategorie: **Alle anderen App-Typen**; tüm sorular **Nein** (aşağıda) | |
+| **Zielgruppe** | 13–15, 16–17, 18+ işaretli; ≤12 işaretsiz. "Für Kinder ansprechend?" → Nein | Genel araç, çocuklara yönelik değil |
+| **Datensicherheit** | Bölüm 4 | |
+| **Behörden-Apps** | Nein | |
+| **Finanzfunktionen** | "Meine App bietet keine Finanzfunktionen" | |
+| **Gesundheit** | Keine Gesundheitsfunktionen | |
+| **Händlerstatus** | Hesaptaki durum devralınır → "Ja, mein Händlerstatus gilt für diese App" | Praxura'da da böyle |
+| Werbe-ID (sorulursa) | Nein | `AD_ID` izni yok |
+| Nachrichten-App (sorulursa) | Nein | |
+
+**Einstufung des Inhalts** (IARC) soruları: Heruntergeladene App freigaberelevante Inhalte → Nein · Teilen von
+Benutzerinhalten (kommunizieren/Bilder teilen, native Funktion) → **Nein** (sistemin paylaş menüsüyle dosyayı başka uygulamaya
+göndermek kullanıcılar arası iletişim değildir) · Online-Inhalte → Nein · Produkte mit Altersbeschränkung → Nein ·
+Standort teilen → Nein · digitale Produkte kaufen → Nein · Geldauszahlungen/NFT → Nein · Webbrowser/Suchmaschine → Nein ·
+Nachrichten oder Bildung → Nein. E-posta: support@infinitymade.de.
+
+## 4. Datensicherheit
+**Schritt 2 – Datenerhebung und Sicherheit**
+| Frage | Cevap | Gerekçe |
+|---|---|---|
+| Werden … erforderliche Nutzerdaten erhoben oder geteilt? | **Ja** | ML Kit SDK'sı tanılama verisi gönderiyor; SDK verisi de beyan edilir |
+| Werden alle Nutzerdaten … bei der Übertragung verschlüsselt? | **Ja** | ML Kit: HTTPS |
+| Kontoerstellung | **Meine App erlaubt Nutzern nicht, ein Konto zu erstellen** (ekrandaki "kein Konto" seçeneği) | |
+| Löschanfrage (optional) | Boş bırak / Nein | Hesap ve sunucu verisi yok |
+
+**Schritt 3 – Datentypen** (yalnız bunlar ✅, gerisi boş):
+- **App-Informationen und -Leistung** → ✅ Diagnosedaten · ✅ Sonstige Leistungsdaten der App (Absturzlogs ❌)
+- **Geräte- oder andere IDs** → ✅
+
+**Schritt 4 – Datennutzung** (üç tür için aynı):
+| Frage | Cevap |
+|---|---|
+| Erhoben / geteilt | **Erhoben** (geteilt ❌ — Google, kendi hizmet sağlayıcısı olarak işler; üçüncü tarafa aktarmaz) |
+| Sitzungsspezifisch verarbeitet? | Nein |
+| Erforderlich oder optional? | **Erforderlich** (kullanıcı kapatamaz) |
+| Zweck | **Analysen** (yalnız bu) |
+
+Vorschau → **Speichern**. Gizlilik sayfasının 4. bölümü bununla aynı şeyi söylüyor; biri değişirse öbürü de.
+
+## 5. Berechtigung „Zugriff auf alle Dateien" (MANAGE_EXTERNAL_STORAGE) beyanı
+AAB yüklenince (veya App-Inhalte'de) "Berechtigungen für den Zugriff auf alle Dateien" beyanı istenir. Cevap:
+- **Kernfunktion**: Dateiverwaltung / **Dateimanager** (Play'in izin verdiği kullanım: "File managers").
+- **Açıklama (EN; alan İngilizce de kabul eder):**
+  > Infinity File is a file manager and universal document app. Its core feature is browsing all documents on the device:
+  > the "Files" tab lists every document by type (PDF, Word, Excel, images, video, audio, ZIP) across all folders, the
+  > "Folders" tab is a full folder browser of shared storage, and users can rename, delete, copy and overwrite files in
+  > place (e.g. saving a filled-in PDF form back to its original location). These operations on arbitrary files in any
+  > folder cannot be done with MediaStore or the Storage Access Framework without asking the user to pick each file again.
+  > The permission is optional: without it, users can still open files via the system file picker or from other apps.
+  > No file content ever leaves the device.
+- **Video**: `store/izin-demo.mp4` (izin kartı → izin → Dosyalar → Klasörler → uzun basınca yeniden adlandır/sil menüsü → aç).
+  Form link isterse: videoyu Google Drive'a yükle, paylaşımı "Jeder mit dem Link" yap, linki yapıştır (veya YouTube "Nicht gelistet").
+- Reddedilirse: Play'in gerekçesini bu dosyaya yaz; çözüm izni kaldırıp yalnız MediaStore + SAF'a geçmek (kod değişikliği, Kemal'e sor).
+
+## 6. Play Store-Einstellungen (App-Kategorie und Kontaktdaten)
+- App oder Spiel: App · Kategorie: **Produktivität** · Tags: dosya/PDF/belge ile ilgili en fazla 5 etiket (listeden).
+- E-Mail: `support@infinitymade.de` · Website: `https://infinitymade.de` · Telefon: boş · Externes Marketing: açık kalabilir.
+
+## 7. Store-Eintrag (tr-TR, Standardmäßiger Store-Eintrag)
+- **App-Name (≤30):** `Infinity File: PDF ve Dosyalar`
+- **Kurze Beschreibung (≤80):** `PDF doldur, imzala, belge tara; Word, Excel, resim ve videoyu tek yerde aç.`
+- **Vollständige Beschreibung (≤4000):**
+```
+Infinity File, telefonunuzdaki her dosyayı açan, reklamsız ve sade bir dosya uygulamasıdır.
+
+PDF
+• Formları doldurun, metin kutusu ekleyin, elle çizin ve imza atın
+• PDF'e resim ekleyin; geri al / yinele / sil ile kolayca düzeltin
+• Türkçe karakterler (ğ, ş, ı, İ) kaydedilen PDF'de de doğru görünür
+
+Belge tarama
+• Kenar algılama, köşe düzeltme, filtreler ve çok sayfalı tarama
+• Taramalar doğrudan PDF olarak kaydedilir
+
+Diğer dosyalar
+• Word (docx), Excel / CSV / ODS, metin dosyaları
+• Resim: kırpma, döndürme, çizim, yazı ekleme ve PDF'e çevirme
+• Video ve ses oynatma, ZIP açma
+
+Dosya yönetimi
+• Tüm belgeler türlerine göre listelenir; arama ve sıralama
+• Klasörlerde gezinme, yeniden adlandırma, silme, kopyasını kaydetme
+• Yıldızlı dosyalar ve son açılanlar
+• Her dosyada paylaş, yazdır, başka uygulamayla aç
+
+WhatsApp, e-posta veya dosya yöneticisinden gelen dosyaları da "Infinity File ile aç" diyerek açabilirsiniz.
+
+Gizlilik
+Hesap gerekmez, reklam yoktur. Dosyalarınız telefonunuzda işlenir, hiçbir sunucuya gönderilmez.
+```
+- **App-Symbol:** `store/icon-512.png` (512×512, RGB, ≤1 MB)
+- **Vorstellungsgrafik:** `store/feature-1024x500.png`
+- **Screenshots für Telefon:** `store/screenshots/phone-*.png` (1080×1920; 6 adet)
+- **7"-Tablet:** `store/screenshots/tablet7-*.png` (1200×1920) · **10"-Tablet:** `store/screenshots/tablet10-*.png` (1600×2560)
+- Ekran görüntüleri yeniden gerekirse: Actions → **Mağaza ekran görüntüleri** → Run workflow → artifact `store-shots`
+  (örnek belgeler kurgusal: `store/make_samples.py`; çekim betiği `store/shoot.py`).
+- "Übersetzungen mit KI importieren" kullanılmaz (uygulama yalnız Türkçe).
+
+## 8. Yayın
+1. **Länder/Regionen auswählen** (Produktion): tüm ülkeler.
+2. Produktion → **Neuen Release erstellen** → AAB yükle (veya dahili testtekini "aus Bibliothek") → Release-Name otomatik →
+   Versionshinweise (tr-TR): `İlk sürüm: PDF doldurma ve imza, belge tarama, Word/Excel/resim/video görüntüleme, dosya yönetimi.`
+3. **Release als Vorschau ansehen und bestätigen** → hata yoksa kaydet.
+4. **Veröffentlichungen – Übersicht** → **App zur Überprüfung senden** ⚠️ (gönderim geri çekilemez; inceleme genelde birkaç gün,
+   yeni uygulamada 7 güne kadar). Verwaltete Veröffentlichung kapalı → onaydan sonra otomatik yayın.
+
+## Değişiklik günlüğü
+- 03.12.2026: ilk sürüm (hedef API 36, AAB, yükleme anahtarı, gizlilik sayfası, mağaza görselleri, tüm cevaplar).
