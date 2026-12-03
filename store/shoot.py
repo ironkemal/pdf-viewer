@@ -121,7 +121,8 @@ def demo_flow():
     time.sleep(2)
     tap_text("İzin ver")
     time.sleep(4)
-    tap_text("SWITCH")
+    if not tap_text("Allow access to manage all files", timeout=6):
+        tap_text("SWITCH", timeout=3)
     time.sleep(2)
     sh("input", "keyevent", "KEYCODE_BACK")
     time.sleep(4)
