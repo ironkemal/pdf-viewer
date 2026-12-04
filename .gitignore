@@ -9,3 +9,4 @@ captures/
 .kotlin/
 *.jks
 /store/out/
+/store/release/

@@ -143,6 +143,21 @@ fun HomeScreen() {
                                 Icon(if (searching) Icons.Default.Clear else Icons.Default.Search, "Ara")
                             }
                         }
+                        // Google Play: gizlilik politikasına uygulamanın içinden de ulaşılabilmeli.
+                        Box {
+                            var menu by remember { mutableStateOf(false) }
+                            IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, "Menü") }
+                            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                androidx.compose.material3.DropdownMenuItem(
+                                    text = { Text("Gizlilik politikası") },
+                                    onClick = {
+                                        menu = false
+                                        val url = Uri.parse("https://infinitymade.de/infinity-file-gizlilik.html")
+                                        runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, url)) }
+                                    },
+                                )
+                            }
+                        }
                     },
                 )
                 if (searching && tab != 1) {
