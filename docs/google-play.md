@@ -30,12 +30,19 @@ Uygulama değişirse (yeni izin, internet, hesap, reklam…) önce bu dosyayı v
   gh secret set CAKI_KEYSTORE_PASSWORD -R ironkemal/pdf-viewer < sifre.txt
   gh secret set CAKI_KEY_ALIAS -R ironkemal/pdf-viewer --body upload
   ```
+  PowerShell'de (yukarıdaki Git Bash komutları PowerShell'de kısmen çalışmıyor):
+  ```powershell
+  [Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:USERPROFILE\Documents\InfinityFile-imza\upload.p12")) | gh secret set CAKI_KEYSTORE_B64 -R ironkemal/pdf-viewer
+  gh secret set CAKI_KEYSTORE_PASSWORD -R ironkemal/pdf-viewer --body (Get-Content "$env:USERPROFILE\Documents\InfinityFile-imza\sifre.txt" -TotalCount 1)
+  gh secret set CAKI_KEY_ALIAS -R ironkemal/pdf-viewer --body upload
+  ```
   Klasörü KeePassXC'ye de yedekle: kaybolursa Play Console'dan "Uploadschlüssel zurücksetzen" gerekir. Kontrol: CI logunda
   "İmzayı göster" adımında `Owner: CN=InfinityMade, O=InfinityMade, C=DE` yazmalı; "imzalı DEĞİL" uyarısı varsa o AAB **yüklenmez**.
 - İlk yüklemede App-Signatur: **Von Google generierten Schlüssel verwenden** (Play App Signing; varsayılan). Anahtar sızarsa
   Play Console'dan yükleme anahtarı sıfırlanabilir.
 - `versionCode` = GitHub Actions çalıştırma numarası (her derlemede artar). Aynı versionCode iki kez yüklenemez → yeni push.
 - Bilinen zararsız uyarı: "Mit diesem App Bundle ist keine Offenlegungsdatei verknüpft…" (R8 kapalı) → geç.
+- İkinci zararsız uyarı (görüldü 04.12.2026): "Dieses App Bundle enthält nativen Code und du hast keine Symbole zum Debuggen hochgeladen" → geç.
 
 ## 2. App erstellen (geri alınamaz alanlar ⚠️)
 | Alan | Cevap |
@@ -61,6 +68,7 @@ Uygulama değişirse (yeni izin, internet, hesap, reklam…) önce bu dosyayı v
 | **Finanzfunktionen** | "Meine App bietet keine Finanzfunktionen" | |
 | **Gesundheit** | Keine Gesundheitsfunktionen | |
 | **Händlerstatus** | Hesaptaki durum devralınır → "Ja, mein Händlerstatus gilt für diese App" | Praxura'da da böyle |
+| Zielgruppe (görüldü 04.12.2026) | ≤12 kutuları pasif; "çocuklara çekici mi" sorusu çıkmadı | |
 | Werbe-ID (sorulursa) | Nein | `AD_ID` izni yok |
 | Nachrichten-App (sorulursa) | Nein | |
 
@@ -77,6 +85,7 @@ Nachrichten oder Bildung → Nein. E-posta: support@infinitymade.de.
 | Werden … erforderliche Nutzerdaten erhoben oder geteilt? | **Ja** | ML Kit SDK'sı tanılama verisi gönderiyor; SDK verisi de beyan edilir |
 | Werden alle Nutzerdaten … bei der Übertragung verschlüsselt? | **Ja** | ML Kit: HTTPS |
 | Kontoerstellung | **Meine App erlaubt Nutzern nicht, ein Konto zu erstellen** (ekrandaki "kein Konto" seçeneği) | |
+| Können sich Nutzer mit Konten anmelden, die außerhalb der App erstellt wurden? (görüldü 04.12.2026) | **Nein** | Hesap yok |
 | Löschanfrage (optional) | Boş bırak / Nein | Hesap ve sunucu verisi yok |
 
 **Schritt 3 – Datentypen** (yalnız bunlar ✅, gerisi boş):
@@ -94,22 +103,22 @@ Nachrichten oder Bildung → Nein. E-posta: support@infinitymade.de.
 Vorschau → **Speichern**. Gizlilik sayfasının 4. bölümü bununla aynı şeyi söylüyor; biri değişirse öbürü de.
 
 ## 5. Berechtigung „Zugriff auf alle Dateien" (MANAGE_EXTERNAL_STORAGE) beyanı
-AAB yüklenince (veya App-Inhalte'de) "Berechtigungen für den Zugriff auf alle Dateien" beyanı istenir. Cevap:
-- **Kernfunktion**: Dateiverwaltung / **Dateimanager** (Play'in izin verdiği kullanım: "File managers").
-- **Açıklama (EN; alan İngilizce de kabul eder):**
-  > Infinity File is a file manager and universal document app. Its core feature is browsing all documents on the device:
-  > the "Files" tab lists every document by type (PDF, Word, Excel, images, video, audio, ZIP) across all folders, the
-  > "Folders" tab is a full folder browser of shared storage, and users can rename, delete, copy and overwrite files in
-  > place (e.g. saving a filled-in PDF form back to its original location). These operations on arbitrary files in any
-  > folder cannot be done with MediaStore or the Storage Access Framework without asking the user to pick each file again.
-  > The permission is optional: without it, users can still open files via the system file picker or from other apps.
-  > No file content ever leaves the device.
-- **Video**: `store/izin-demo.mp4` (izin kartı → izin → Dosyalar → Klasörler → uzun basınca yeniden adlandır/sil menüsü → aç).
-  Form link isterse: videoyu Google Drive'a yükle, paylaşımı "Jeder mit dem Link" yap, linki yapıştır (veya YouTube "Nicht gelistet").
+AAB yüklenince sürüm önizlemesinde **hata** çıkar ("Berechtigungen, die nicht erklärt wurden") →
+**Sensible App-Berechtigungen aufrufen**. Form (görüldü 04.12.2026; metin alanları **en fazla 500 karakter**):
+- **Zugriff auf alle Dateien** (özellik):
+  > Infinity File is a file manager and universal document app. Its core feature is browsing all documents on the device: the "Files" tab lists every document by type (PDF, Word, Excel, images, video, audio, ZIP) across all folders, the "Folders" tab is a full folder browser of shared storage, and users can rename, delete, copy and overwrite files in place (e.g. saving a filled-in PDF form back to its original location).
+- **Nutzung**: yalnız **Hauptfunktion** (ayrı "Dateimanager" kategorisi sorulmadı).
+- **Technischer Grund**:
+  > These operations on arbitrary files in any folder cannot be done with MediaStore or the Storage Access Framework without asking the user to pick each file again. The permission is optional: without it, users can still open files via the system file picker or from other apps. No file content ever leaves the device.
+- **Videoanleitung** (link, **en fazla 30 sn**): `store/izin-demo-30s.mp4`
+  (`ffmpeg -ss 10.2 -i store/izin-demo.mp4 -t 28.8 -an store/izin-demo-30s.mp4`) → info@infinitymade.de Google Drive,
+  "Jeder, der über den Link verfügt" / Betrachter:
+  https://drive.google.com/file/d/1iha2Sz8teXxsbo7997Dsvoyy8ftPdHiT/view?usp=sharing — **silme/paylaşımı kapatma**
+  (inceleme ve sonraki güncellemeler için).
 - Reddedilirse: Play'in gerekçesini bu dosyaya yaz; çözüm izni kaldırıp yalnız MediaStore + SAF'a geçmek (kod değişikliği, Kemal'e sor).
 
 ## 6. Play Store-Einstellungen (App-Kategorie und Kontaktdaten)
-- App oder Spiel: App · Kategorie: **Produktivität** · Tags: dosya/PDF/belge ile ilgili en fazla 5 etiket (listeden).
+- App oder Spiel: App · Kategorie: **Effizienz** (Almanca konsolda Produktivität'in adı) · Tags: **Effizienz, Tools** (listede dosya/PDF etiketi yok).
 - E-Mail: `support@infinitymade.de` · Website: `https://infinitymade.de` · Telefon: boş · Externes Marketing: açık kalabilir.
 
 ## 7. Store-Eintrag (tr-TR, Standardmäßiger Store-Eintrag)
@@ -150,10 +159,12 @@ Hesap gerekmez, reklam yoktur. Dosyalarınız telefonunuzda işlenir, hiçbir su
 - **7"-Tablet:** `store/screenshots/tablet7-*.png` (1200×1825) · **10"-Tablet:** `store/screenshots/tablet10-*.png` (1600×2435)
 - Ekran görüntüleri yeniden gerekirse: Actions → **Mağaza ekran görüntüleri** → Run workflow → artifact `store-shots`
   (örnek belgeler kurgusal: `store/make_samples.py`; çekim betiği `store/shoot.py`).
+- **Erklärung zu KI-Assets** (görüldü 04.12.2026): **Assets nicht kennzeichnen** — grafikler yerel çizim betiğiyle, ekran görüntüleri gerçek emülatörden.
+- Uygulama içinde gizlilik bağlantısı şart: ana ekran ⋮ → "Gizlilik politikası".
 - "Übersetzungen mit KI importieren" kullanılmaz (uygulama yalnız Türkçe).
 
 ## 8. Yayın
-1. **Länder/Regionen auswählen** (Produktion): tüm ülkeler.
+1. **Länder/Regionen auswählen** (Produktion): tüm ülkeler (177 + "Rest der Welt").
 2. Produktion → **Neuen Release erstellen** → AAB yükle (veya dahili testtekini "aus Bibliothek") → Release-Name otomatik →
    Versionshinweise (tr-TR): `İlk sürüm: PDF doldurma ve imza, belge tarama, Word/Excel/resim/video görüntüleme, dosya yönetimi.`
 3. **Release als Vorschau ansehen und bestätigen** → hata yoksa kaydet.
@@ -162,3 +173,7 @@ Hesap gerekmez, reklam yoktur. Dosyalarınız telefonunuzda işlenir, hiçbir su
 
 ## Değişiklik günlüğü
 - 03.12.2026: ilk sürüm (hedef API 36, AAB, yükleme anahtarı, gizlilik sayfası, mağaza görselleri, tüm cevaplar).
+- 04.12.2026: **incelemeye gönderildi** — sürüm 31 (1.0.31), 12 değişiklik, 177 ülke + "Rest der Welt", verwaltete
+  Veröffentlichung kapalı. Ön kontroller temiz; konsol durumu "Deine Änderungen werden jetzt überprüft". Gönderme
+  düğmesi artık "<n> Änderungen zur Überprüfung einreichen" adını taşıyor. Yeni sorular §3, §4, §5, §7'ye işlendi.
+  Otomatik koruma (yükleyici kontrolü) ve katalog erişimi varsayılanda bırakıldı. Uygulamaya gizlilik menüsü eklendi.
