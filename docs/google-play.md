@@ -9,10 +9,10 @@ Uygulama değişirse (yeni izin, internet, hesap, reklam…) önce bu dosyayı v
 |---|---|
 | Hesap / giriş | Yok. Her özellik girişsiz çalışır. |
 | Reklam | Yok. Reklam SDK'sı yok. `AD_ID` izni yok. |
-| Sunucu / internet | Uygulamanın kendi sunucusu yok, kendi kodu internete çıkmaz (WebView'da `appassets.androidplatform.net` dışı istekler engelli). Birleşik manifestte `INTERNET`, `ACCESS_NETWORK_STATE` var: **ML Kit Document Scanner** (Google Play hizmetleri) ve onun `datatransport` telemetrisi getiriyor. |
+| Sunucu / internet | Uygulamanın kendi sunucusu yok, kendi kodu internete çıkmaz (WebView'da `appassets.androidplatform.net` dışı istekler engelli). Birleşik manifestte `INTERNET`, `ACCESS_NETWORK_STATE` var: **ML Kit** (belge tarayıcı, metin tanıma, kod okuyucu; Google Play hizmetleri) ve onun `datatransport` telemetrisi getiriyor. Play In-App Updates güncelleme kontrolünü Play uygulaması üzerinden yapar. |
 | ML Kit'in Google'a gönderdiği | Google'ın açıklaması (developers.google.com/ml-kit/android-data-disclosure): cihaz bilgisi, paket adı/sürüm, cihaz/kurulum kimlikleri, performans ölçümleri, API ayarları, hata kodları — **tanılama ve kullanım analizi** için; HTTPS ile şifreli; üçüncü taraflara aktarılmaz. Belge görüntülerinin gönderildiğine dair bir ifade yok. |
 | Dosyalar | Yalnız cihazda işlenir (pdf.js, mammoth, SheetJS, pdf-lib yerel varlık). Paylaş/yazdır yalnız kullanıcı seçince sistem paylaşım menüsü üzerinden. |
-| İzinler | `MANAGE_EXTERNAL_STORAGE` (dosya yöneticisi: listele, klasörde gez, yeniden adlandır, sil, yerine kaydet — **isteğe bağlı**, izinsiz de dosya seçici/başka uygulamadan açma çalışır), `READ_EXTERNAL_STORAGE` (≤API 32), `WRITE_EXTERNAL_STORAGE` (≤API 29), `INTERNET` + `ACCESS_NETWORK_STATE` (ML Kit). Konum, kamera (tarayıcı Play hizmetlerinin kendi ekranı), mikrofon, kişiler, bildirim, ön plan hizmeti **yok**. |
+| İzinler | `MANAGE_EXTERNAL_STORAGE` (dosya yöneticisi: listele, klasörde gez, yeniden adlandır, sil, yerine kaydet — **isteğe bağlı**, izinsiz de dosya seçici/başka uygulamadan açma çalışır), `READ_EXTERNAL_STORAGE` (≤API 32), `WRITE_EXTERNAL_STORAGE` (≤API 29), `INTERNET` + `ACCESS_NETWORK_STATE` (ML Kit), `RECORD_AUDIO` (ses kaydedici; kayıt cihazda kalır → Datensicherheit'te "erhoben" sayılmaz), `USE_BIOMETRIC`/`USE_FINGERPRINT` (uygulama kilidi, kasa). Konum, kamera (tarayıcı ve QR okuyucu Play hizmetlerinin kendi ekranı), kişiler, bildirim, ön plan hizmeti **yok**. (05.12.2026, birleşik APK'dan) |
 | Kullanıcı içeriği / iletişim | Yok (kullanıcılar arası paylaşım, sohbet, yorum yok). |
 | Hedef API | compileSdk/targetSdk **36** (Ağustos 2026'dan beri zorunlu), minSdk 26. |
 | Dil | Uygulama arayüzü yalnız **Türkçe** → mağaza sayfası tr-TR. |
@@ -140,12 +140,19 @@ Belge tarama
 Diğer dosyalar
 • Word (docx), Excel / CSV / ODS, metin dosyaları
 • Resim: kırpma, döndürme, çizim, yazı ekleme ve PDF'e çevirme
-• Video ve ses oynatma, ZIP açma
+• Video ve ses oynatma, ZIP açma, QR / barkod okuma, ses kaydı
+
+PDF araçları
+• Birleştirme, ayırma, sayfa sıralama, küçültme, JPG'ye çevirme
+• Filigran, sayfa numarası, şifre koyma / kaldırma
+• Taranmış sayfalarda metin tanıma (OCR), sesli okuma, gece modu, yer imleri
 
 Dosya yönetimi
 • Tüm belgeler türlerine göre listelenir; arama ve sıralama
 • Klasörlerde gezinme, yeniden adlandırma, silme, kopyasını kaydetme
 • Yıldızlı dosyalar ve son açılanlar
+• Çoklu seçim, kopyala / taşı, ZIP yapma, çöp kutusu, depolama temizliği
+• Uygulama kilidi ve şifreli gizli kasa
 • Her dosyada paylaş, yazdır, başka uygulamayla aç
 
 WhatsApp, e-posta veya dosya yöneticisinden gelen dosyaları da "Infinity File ile aç" diyerek açabilirsiniz.
@@ -166,7 +173,16 @@ Hesap gerekmez, reklam yoktur. Dosyalarınız telefonunuzda işlenir, hiçbir su
 ## 8. Yayın
 1. **Länder/Regionen auswählen** (Produktion): tüm ülkeler (177 + "Rest der Welt").
 2. Produktion → **Neuen Release erstellen** → AAB yükle (veya dahili testtekini "aus Bibliothek") → Release-Name otomatik →
-   Versionshinweise (tr-TR): `İlk sürüm: PDF doldurma ve imza, belge tarama, Word/Excel/resim/video görüntüleme, dosya yönetimi.`
+   Versionshinweise (tr-TR, o sürümde değişenler). İlk sürüm sonrası ilk büyük güncelleme:
+```
+Yeni tasarım ve simge.
+• PDF araçları: birleştir, ayır, küçült, şifrele, filigran, OCR
+• Çoklu seçim, kopyala/taşı, ZIP, çöp kutusu
+• Gizli kasa, uygulama kilidi, QR okuyucu, ses kaydedici
+• Daha akıcı imza ve metin kutusu, Word sayfa görünümü
+• Yeni sürüm çıkınca açılışta güncelleme uyarısı
+```
+
 3. **Release als Vorschau ansehen und bestätigen** → hata yoksa kaydet.
 4. **Veröffentlichungen – Übersicht** → **App zur Überprüfung senden** ⚠️ (gönderim geri çekilemez; inceleme genelde birkaç gün,
    yeni uygulamada 7 güne kadar). Verwaltete Veröffentlichung kapalı → onaydan sonra otomatik yayın.
@@ -179,3 +195,5 @@ Hesap gerekmez, reklam yoktur. Dosyalarınız telefonunuzda işlenir, hiçbir su
   Otomatik koruma (yükleyici kontrolü) ve katalog erişimi varsayılanda bırakıldı. Uygulamaya gizlilik menüsü eklendi.
 - 05.12.2026: yalnız telefon + 7" + 10" ekran görüntüleri değiştirildi ve incelemeye gönderildi (3 değişiklik). Çekim Android 16 (API 36)
   emülatöründe; API 34'ün eski WebView'ında PDF araç çubuğu dağılıyordu.
+- 05.12.2026: kasımdaki ayrı dallar birleştirildi (4 Kasım kodundan açılıp hiç birleştirilmemişlerdi); yeni izinler, mağaza metni, simge
+  ve gizlilik sayfası güncellendi. `filesDir` bulut yedeğinden çıkarıldı.

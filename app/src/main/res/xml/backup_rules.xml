@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 ve öncesi. filesDir (son açılan kopyaları, gizli kasa) yedeğe girmez: dosyalar telefonda kalır.
+     Ayarlar, yıldızlar ve son açılanlar listesi yedeklenmeye devam eder. -->
+<full-backup-content>
+    <exclude domain="file" path="." />
+</full-backup-content>

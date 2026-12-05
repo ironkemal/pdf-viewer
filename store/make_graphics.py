@@ -6,34 +6,49 @@ from playwright.sync_api import sync_playwright
 
 OUT = Path(__file__).parent
 
+P = ("M230,302 L520,527 C590,581 618,672 690,672 C738,672 761,642 761,600 L761,330 Q761,302 718,302 "
+     "L428,527 C358,581 330,672 258,672 C210,672 187,642 187,600 L187,330 Q187,302 230,302 Z")
+
 ICON_SVG = """
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="{s}" height="{s}">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="108" y2="108" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#3D5AFE"/><stop offset="1" stop-color="#7B1FA2"/></linearGradient>
-    <linearGradient id="inf" x1="33" y1="70" x2="75" y2="70" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#FFC400"/><stop offset="1" stop-color="#FF6D00"/></linearGradient>
+      <stop offset="0" stop-color="#1A2B78"/><stop offset="1" stop-color="#070B1F"/></linearGradient>
+    <radialGradient id="glow" cx="54" cy="70" r="40" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2F7FE6" stop-opacity=".45"/><stop offset="1" stop-color="#2F7FE6" stop-opacity="0"/></radialGradient>
+    <linearGradient id="g1" x1="130" y1="0" x2="820" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2B4FD8"/><stop offset=".55" stop-color="#22A6E0"/><stop offset="1" stop-color="#3FD08A"/></linearGradient>
+    <linearGradient id="d" x1="130" y1="0" x2="820" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0D1A52"/><stop offset=".55" stop-color="#0B2556"/><stop offset="1" stop-color="#0A3340"/></linearGradient>
+    <linearGradient id="g3" x1="130" y1="0" x2="820" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#4AA8FF"/><stop offset=".6" stop-color="#2AD4C8"/><stop offset="1" stop-color="#8EF06A"/></linearGradient>
+    <clipPath id="gap"><rect x="100" y="200" width="760" height="268"/><rect x="100" y="492" width="760" height="268"/></clipPath>
   </defs>
   <rect width="108" height="108" fill="url(#bg)"/>
-  <g transform="translate(54 54) scale(1.22) translate(-54 -52)">
-  <path fill="#fff" d="M38,25h24l12,12v38a3.5,3.5 0,0 1,-3.5 3.5h-32.5a3.5,3.5 0,0 1,-3.5 -3.5v-46.5a3.5,3.5 0,0 1,3.5 -3.5z"/>
-  <path fill="#C5CAE9" d="M62,25l12,12h-8.5a3.5,3.5 0,0 1,-3.5 -3.5z"/>
-  <path fill="#9FA8DA" d="M40.5,41h17a1.5,1.5 0,0 1,0 3h-17a1.5,1.5 0,0 1,0 -3zM40.5,48h27a1.5,1.5 0,0 1,0 3h-27a1.5,1.5 0,0 1,0 -3z"/>
-  <path fill="none" stroke="#fff" stroke-width="9.5" stroke-linecap="round" stroke-linejoin="round"
-        d="M54,70C48,62 33,62 33,70C33,78 48,78 54,70C60,62 75,62 75,70C75,78 60,78 54,70Z"/>
-  <path fill="none" stroke="url(#inf)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"
-        d="M54,70C48,62 33,62 33,70C33,78 48,78 54,70C60,62 75,62 75,70C75,78 60,78 54,70Z"/>
+  <rect width="108" height="108" fill="url(#glow)"/>
+  <g transform="translate(54 54) scale(1.2) translate(-54 -55.5)">
+    <path fill="#fff" d="M39,24h22l12,12v32a3.5,3.5 0,0 1,-3.5 3.5h-30.5a3.5,3.5 0,0 1,-3.5 -3.5v-40.5a3.5,3.5 0,0 1,3.5 -3.5z"/>
+    <path fill="#B9C6F2" d="M61,24l12,12h-8.5a3.5,3.5 0,0 1,-3.5 -3.5z"/>
+    <path fill="#A9B4DC" d="M41.5,39h15a1.5,1.5 0,0 1,0 3h-15a1.5,1.5 0,0 1,0 -3zM41.5,46h25a1.5,1.5 0,0 1,0 3h-25a1.5,1.5 0,0 1,0 -3z"/>
+    <g transform="translate(31 54) scale(0.065) translate(-120 -236)" fill="none" stroke-linejoin="round">
+      <path d="__P__" stroke="#101C5C" stroke-width="150"/>
+      <g clip-path="url(#gap)">
+        <path d="__P__" stroke="url(#g1)" stroke-width="104"/>
+        <path d="__P__" stroke="url(#d)" stroke-width="56"/>
+        <path d="__P__" stroke="url(#g3)" stroke-width="40"/>
+      </g>
+    </g>
   </g>
-</svg>"""
+</svg>""".replace("__P__", P)
 
 FEATURE_HTML = """
 <html><head><style>
   body{margin:0;width:1024px;height:500px;overflow:hidden;font-family:'Segoe UI',Roboto,Arial,sans-serif;
-       background:linear-gradient(135deg,#3D5AFE 0%,#5b2bd1 55%,#7B1FA2 100%);color:#fff;position:relative}
+       background:linear-gradient(135deg,#1A2B78 0%,#0F1950 55%,#070B1F 100%);color:#fff;position:relative}
   .glow{position:absolute;right:-120px;top:-140px;width:560px;height:560px;border-radius:50%;
-        background:radial-gradient(circle,rgba(255,196,0,.28),rgba(255,109,0,0) 65%)}
+        background:radial-gradient(circle,rgba(47,127,230,.45),rgba(47,127,230,0) 65%)}
   .icon{position:absolute;left:72px;top:110px;width:280px;height:280px;border-radius:64px;overflow:hidden;
-        box-shadow:0 24px 60px rgba(20,0,60,.45)}
+        box-shadow:0 24px 60px rgba(0,0,0,.5)}
   .txt{position:absolute;left:400px;top:118px;right:48px}
   h1{font-size:68px;margin:0 0 14px;font-weight:700;letter-spacing:-1px}
   p{font-size:30px;margin:0 0 26px;line-height:1.3;opacity:.95}
@@ -45,7 +60,7 @@ FEATURE_HTML = """
   <div class="txt">
     <h1>Infinity File</h1>
     <p>PDF doldur, imzala, tara.<br>Word, Excel, resim, video – hepsi tek uygulamada.</p>
-    <div class="chips"><span>PDF form</span><span>İmza</span><span>Belge tarama</span><span>Reklamsız</span></div>
+    <div class="chips"><span>PDF form</span><span>İmza</span><span>Belge tarama</span><span>PDF araçları</span><span>Reklamsız</span></div>
   </div>
 </body></html>"""
 
