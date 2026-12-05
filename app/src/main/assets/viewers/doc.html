@@ -2,26 +2,51 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=6, user-scalable=yes">
 <title>Belge</title>
 <style>
   :root { color-scheme: light; }
-  body { margin: 0; padding: 16px; font-family: Roboto, "Noto Sans", sans-serif; color: #1b1b1f; background: #fff;
-         line-height: 1.45; overflow-wrap: anywhere; }
+  body { margin: 0; padding: 16px 20px; font-family: -apple-system, Roboto, "Noto Sans", sans-serif; color: #000; background: #fff;
+         line-height: 1.5; letter-spacing: -0.1px; overflow-wrap: anywhere; }
   #doc img { max-width: 100%; height: auto; }
   #doc table { border-collapse: collapse; margin: 8px 0; }
-  #doc td, #doc th { border: 1px solid #c8c8d0; padding: 4px 6px; vertical-align: top; }
+  #doc td, #doc th { border: 0.5px solid #d1d1d6; padding: 4px 6px; vertical-align: top; }
   .sheet { overflow: auto; }
   .sheet table td { white-space: nowrap; font-size: 13px; }
   pre { white-space: pre-wrap; font-family: "Roboto Mono", monospace; font-size: 13px; margin: 0; }
   .tabs { position: sticky; top: 0; z-index: 2; display: flex; gap: 6px; overflow-x: auto; padding: 8px 16px;
-          margin: -16px -16px 12px; background: #eef1f8; border-bottom: 1px solid #d8dce8; }
-  .tabs button { flex: none; border: 0; border-radius: 16px; padding: 6px 14px; background: #fff; color: #1b1b1f; font-size: 14px; }
-  .tabs button.on { background: #2b4c7e; color: #fff; }
-  .msg { color: #555; padding: 24px 0; text-align: center; }
-  .err { color: #b3261e; }
-  .note { font-size: 12px; color: #666; margin-bottom: 8px; }
+          margin: -16px -20px 12px; background: rgb(249 249 249 / 0.9); -webkit-backdrop-filter: saturate(180%) blur(20px);
+          backdrop-filter: saturate(180%) blur(20px); border-bottom: 0.5px solid rgb(60 60 67 / 0.29); }
+  .tabs button { flex: none; border: 0; border-radius: 999px; padding: 7px 14px; background: rgb(118 118 128 / 0.12); color: #000;
+                 font: 500 14px/1 -apple-system, Roboto, sans-serif; }
+  .tabs button.on { background: #007aff; color: #fff; }
+  .msg { color: rgb(60 60 67 / 0.6); padding: 24px 0; text-align: center; }
+  .err { color: #ff3b30; }
+  .note { font-size: 12px; color: rgb(60 60 67 / 0.6); margin-bottom: 8px; }
+  /* --- Word: sayfa sayfa birebir görünüm (docx-preview) --- */
+  @font-face { font-family: "Calibri"; src: url(fonts/Carlito-Regular.woff2) format("woff2"); }
+  @font-face { font-family: "Calibri"; font-weight: bold; src: url(fonts/Carlito-Bold.woff2) format("woff2"); }
+  @font-face { font-family: "Calibri"; font-style: italic; src: url(fonts/Carlito-Italic.woff2) format("woff2"); }
+  @font-face { font-family: "Calibri"; font-weight: bold; font-style: italic; src: url(fonts/Carlito-BoldItalic.woff2) format("woff2"); }
+  @font-face { font-family: "Calibri Light"; src: url(fonts/Carlito-Regular.woff2) format("woff2"); }
+  @font-face { font-family: "Cambria"; src: url(fonts/Caladea-Regular.woff2) format("woff2"); }
+  @font-face { font-family: "Cambria"; font-weight: bold; src: url(fonts/Caladea-Bold.woff2) format("woff2"); }
+  @font-face { font-family: "Cambria"; font-style: italic; src: url(fonts/Caladea-Italic.woff2) format("woff2"); }
+  @font-face { font-family: "Cambria"; font-weight: bold; font-style: italic; src: url(fonts/Caladea-BoldItalic.woff2) format("woff2"); }
+  @font-face { font-family: "Times New Roman"; src: url(fonts/LiberationSerif-Regular.woff2) format("woff2"); }
+  @font-face { font-family: "Times New Roman"; font-weight: bold; src: url(fonts/LiberationSerif-Bold.woff2) format("woff2"); }
+  @font-face { font-family: "Times New Roman"; font-style: italic; src: url(fonts/LiberationSerif-Italic.woff2) format("woff2"); }
+  @font-face { font-family: "Times New Roman"; font-weight: bold; font-style: italic; src: url(fonts/LiberationSerif-BoldItalic.woff2) format("woff2"); }
+  @font-face { font-family: "Arial"; src: url(fonts/LiberationSans-Regular.woff2) format("woff2"); }
+  @font-face { font-family: "Arial"; font-weight: bold; src: url(fonts/LiberationSans-Bold.woff2) format("woff2"); }
+  @font-face { font-family: "Arial"; font-style: italic; src: url(fonts/LiberationSans-Italic.woff2) format("woff2"); }
+  @font-face { font-family: "Arial"; font-weight: bold; font-style: italic; src: url(fonts/LiberationSans-BoldItalic.woff2) format("woff2"); }
+  body.word { padding: 0; background: #e3e5ec; }
+  body.word .docx-wrapper { background: #e3e5ec !important; padding: 12px 8px 24px !important; align-items: center; }
+  body.word .docx-wrapper > section.docx { margin-bottom: 12px !important; box-shadow: 0 1px 6px rgb(0 0 0 / 0.25) !important; }
   @media print {
+    body.word, body.word .docx-wrapper { background: #fff !important; padding: 0 !important; zoom: 1 !important; }
+    body.word .docx-wrapper > section.docx { margin: 0 !important; box-shadow: none !important; break-after: page; }
     .tabs, .note { display: none; }
     body { padding: 0; }
     .sheet { overflow: visible; }
@@ -79,7 +104,130 @@
     root.appendChild(pre);
   }
 
+  // Sayfaları ekran genişliğine sığdır (CSS zoom). İki parmakla yakınlaştırma WebView'un kendi
+  // yakınlaştırmasıyla olur; ekran döndürülünce yeniden hesaplanır.
+  function fitViewport() {
+    var wrap = document.querySelector(".docx-wrapper");
+    if (!wrap) return;
+    var w = 0;
+    wrap.querySelectorAll(":scope > section.docx").forEach(function (s) { w = Math.max(w, s.offsetWidth); });
+    if (!w) return;
+    var avail = document.documentElement.clientWidth;
+    wrap.style.zoom = Math.min(1, avail / (w + 16));
+  }
+  window.addEventListener("resize", fitViewport);
+
+  // docx-preview sayfayı yalnızca Word'ün kaydettiği sayfa sonu işaretlerinden böler; işaret yoksa
+  // (Google Docs, LibreOffice, başka araçlar) tüm metin tek uzun sayfada kalır. Taşan sayfaları
+  // paragraf / tablo satırı sınırından yeni sayfalara bölüyoruz.
+  function px(v) { return parseFloat(v) || 0; }
+  function waitImages() {
+    return Promise.all(Array.prototype.map.call(root.querySelectorAll("img"), function (im) {
+      return im.complete ? null : new Promise(function (r) { im.onload = im.onerror = r; });
+    }));
+  }
+  function splitTable(table, limit) {
+    var rows = Array.prototype.filter.call(table.rows, function (r) { return r.parentNode.tagName !== "THEAD"; });
+    var k = -1;
+    for (var i = 0; i < rows.length; i++) { if (rows[i].getBoundingClientRect().bottom > limit) { k = i; break; } }
+    if (k <= 0) return null;
+    var copy = table.cloneNode(false);
+    var head = table.tHead; if (head) copy.appendChild(head.cloneNode(true));
+    var body = document.createElement("tbody");
+    copy.appendChild(body);
+    for (var j = k; j < rows.length; j++) body.appendChild(rows[j]);
+    return copy;
+  }
+  function paginate() {
+    var sections = Array.prototype.slice.call(document.querySelectorAll(".docx-wrapper > section.docx"));
+    sections.forEach(function (sec) {
+      var guard = 0;
+      while (guard++ < 500) {
+        var cs = getComputedStyle(sec);
+        var pageH = px(cs.minHeight);
+        if (!pageH || sec.offsetHeight <= pageH + 1) break;
+        var art = sec.querySelector(":scope > article");
+        if (!art || !art.children.length) break;
+        var limit = sec.getBoundingClientRect().top + pageH - px(cs.paddingBottom);
+        var kids = art.children, k = -1;
+        for (var i = 0; i < kids.length; i++) { if (kids[i].getBoundingClientRect().bottom > limit + 0.5) { k = i; break; } }
+        if (k < 0) break;
+        var carry = null;
+        if (kids[k].tagName === "TABLE") carry = splitTable(kids[k], limit);
+        if (!carry && k === 0) break; // tek parça sayfadan büyük; bölünemez
+        var next = sec.cloneNode(false);
+        var nextArt = art.cloneNode(false);
+        Array.prototype.forEach.call(sec.children, function (c) {
+          if (c === art) next.appendChild(nextArt); else next.appendChild(c.cloneNode(true)); // üst/alt bilgi
+        });
+        if (carry) { nextArt.appendChild(carry); k++; }
+        while (art.children.length > k) nextArt.appendChild(art.children[k]);
+        sec.after(next);
+        sec = next;
+      }
+    });
+  }
+
+  // docx-preview belge varsayılan yazı tipini/boyutunu doğrudan "span"a yazıyor; bu, Word'de daha
+  // öncelikli olan paragraf stilini (ör. Normal = Calibri 11) eziyor. Kuralı kapsayıcıya taşıyıp
+  // miras alınan değere çeviriyoruz: varsayılan < paragraf stili < metin parçası.
+  function demoteRunDefaults() {
+    Array.prototype.forEach.call(document.styleSheets, function (sheet) {
+      var rules; try { rules = sheet.cssRules; } catch (e) { return; }
+      for (var i = rules.length - 1; i >= 0; i--) {
+        var r = rules[i];
+        if (r.selectorText !== ".docx span") continue;
+        if (!/font|color|letter-spacing/.test(r.style.cssText)) continue;
+        var text = r.style.cssText;
+        sheet.deleteRule(i);
+        sheet.insertRule(".docx { " + text + " }", i);
+      }
+    });
+  }
+
+  // Word madde işaretleri Symbol/Wingdings yazı tiplerinin özel kodlarıyla (U+F0xx) yazılır; bu fontlar
+  // Android'de olmadığı için kutu (▯) çıkıyordu → aynı görünen standart karakterlere çevir.
+  var BULLETS = { "\uf0b7": "•", "\uf0a7": "▪", "\uf0a8": "◻", "\uf0d8": "➢", "\uf0fc": "✓", "\uf076": "❖",
+                  "\uf06c": "●", "\uf06e": "■", "\uf075": "◆", "\uf0e0": "→", "\uf02d": "–" };
+  function fixBullets() {
+    Array.prototype.forEach.call(document.styleSheets, function (sheet) {
+      var rules; try { rules = sheet.cssRules; } catch (e) { return; }
+      Array.prototype.forEach.call(rules, function (r) {
+        var c = r.style && r.style.content;
+        if (!c || !/[\uf000-\uf0ff]/.test(c)) return;
+        r.style.content = c.replace(/[\uf000-\uf0ff]/g, function (ch) { return BULLETS[ch] || "•"; });
+        r.style.fontFamily = "sans-serif";
+      });
+    });
+  }
+
   function showWord(buf) {
+    return Promise.all([loadScript("jszip.min.js")]).then(function () {
+      return loadScript("docx-preview.min.js");
+    }).then(function () {
+      root.innerHTML = "";
+      return window.docx.renderAsync(buf, root, null, {
+        className: "docx", inWrapper: true, breakPages: true, ignoreLastRenderedPageBreak: false,
+        experimental: true, renderHeaders: true, renderFooters: true, renderFootnotes: true,
+        renderEndnotes: true, useBase64URL: true
+      });
+    }).then(function () {
+      document.body.className = "word";
+      try { demoteRunDefaults(); } catch (e) { console.warn("stil", e); }
+      try { fixBullets(); } catch (e) { console.warn("madde", e); }
+      return Promise.all([document.fonts ? document.fonts.ready : null, waitImages()]);
+    }).then(function () {
+      try { paginate(); } catch (e) { console.warn("sayfalama", e); }
+      fitViewport();
+      window.cakiDoc.ready = true;
+    }, function (e) {
+      // docx-preview açamazsa düz metin görünümü
+      console.warn("docx-preview başarısız, basit görünüm", e);
+      return showWordSimple(buf);
+    });
+  }
+
+  function showWordSimple(buf) {
     return loadScript("mammoth.browser.min.js").then(function () {
       return window.mammoth.convertToHtml({ arrayBuffer: buf });
     }).then(function (result) {
@@ -117,6 +265,59 @@
       if (wb.SheetNames.length) show(0); else fail("Tabloda sayfa yok.");
     });
   }
+
+  // --- Word sayfalarını PDF'e çevir (düzenleyicide açmak için) ---------------------------
+  function bytesToBase64(bytes) {
+    var parts = [];
+    for (var i = 0; i < bytes.length; i += 0x8000) parts.push(String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)));
+    return btoa(parts.join(""));
+  }
+  function dataUrlBytes(url) {
+    var bin = atob(url.slice(url.indexOf(",") + 1));
+    var out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  async function wordToPdf(onProgress) {
+    if (!window.PDFLib) await loadScript("../pdfjs/web/caki/pdf-lib.min.js");
+    if (!window.htmlToImage) await loadScript("html-to-image.js");
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    var pages = document.querySelectorAll(".docx-wrapper > section.docx");
+    if (!pages.length) throw new Error("Sayfa bulunamadı");
+    var pdf = await PDFLib.PDFDocument.create();
+    pdf.setProducer("Infinity File");
+    // Sayfa ~200 dpi; çok büyük sayfalarda bellek taşmasın diye sınırla
+    for (var i = 0; i < pages.length; i++) {
+      var el = pages[i];
+      // Sayfa boyutu docx'teki gibi (min-height); bölünemeyen uzun içerik varsa gerçek yükseklik
+      var w = el.offsetWidth, pageH = px(getComputedStyle(el).minHeight);
+      var h = pageH && el.offsetHeight - pageH < 24 ? pageH : el.offsetHeight;
+      var ratio = Math.min(2, 2400 / Math.max(w, h));
+      var url = await htmlToImage.toJpeg(el, {
+        quality: 0.9, pixelRatio: ratio, backgroundColor: "#ffffff",
+        height: h, style: { margin: "0", boxShadow: "none" }
+      });
+      var img = await pdf.embedJpg(dataUrlBytes(url));
+      var page = pdf.addPage([w * 0.75, h * 0.75]); // CSS px -> pt
+      page.drawImage(img, { x: 0, y: 0, width: w * 0.75, height: h * 0.75 });
+      if (onProgress) onProgress(i + 1, pages.length);
+    }
+    return await pdf.save();
+  }
+  window.cakiDoc = {
+    ready: false,
+    exportPdf: function (reqId) {
+      var n = window.CakiAndroid;
+      wordToPdf().then(function (data) {
+        var CHUNK = 512 * 1024;
+        n.saveBegin(reqId, data.length);
+        for (var i = 0; i < data.length; i += CHUNK) n.saveChunk(reqId, bytesToBase64(data.subarray(i, i + CHUNK)));
+        n.saveEnd(reqId);
+      }).catch(function (e) {
+        n.saveError(reqId, String(e && e.message || e));
+      });
+    }
+  };
 
   fetch(file).then(function (r) {
     if (!r.ok) throw new Error("Dosya okunamadı (" + r.status + ")");

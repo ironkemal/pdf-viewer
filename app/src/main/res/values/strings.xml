@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Infinity File</string>
+    <string name="shortcut_scan">Belge tara</string>
+    <string name="shortcut_scan_long">Belge tara (PDF)</string>
+    <string name="shortcut_recents">Son açılanlar</string>
+    <string name="shortcut_trash">Çöp kutusu</string>
+    <string name="shortcut_qr">QR okut</string>
 </resources>

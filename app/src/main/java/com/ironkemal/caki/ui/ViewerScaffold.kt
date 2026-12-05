@@ -13,7 +13,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowBackIos
+import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
@@ -34,14 +35,21 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.height
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
@@ -101,8 +109,20 @@ fun ViewerScaffold(
     topActions: @Composable RowScope.() -> Unit = {},
     extraMenu: @Composable ColumnScope.(close: () -> Unit) -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
+    /** Tam ekran: üst çubuk ve sistem çubukları gizlenir. */
+    fullscreen: Boolean = false,
     content: @Composable (PaddingValues) -> Unit,
 ) {
+    val view = androidx.compose.ui.platform.LocalView.current
+    androidx.compose.runtime.DisposableEffect(fullscreen) {
+        val window = (view.context as? android.app.Activity)?.window
+        val c = window?.let { androidx.core.view.WindowCompat.getInsetsController(it, view) }
+        if (fullscreen) {
+            c?.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            c?.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+        }
+        onDispose { c?.show(androidx.core.view.WindowInsetsCompat.Type.systemBars()) }
+    }
     val ctx = LocalContext.current
     var menu by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
@@ -122,20 +142,26 @@ fun ViewerScaffold(
 
     Scaffold(
         topBar = {
-            Column {
-                TopAppBar(
+            if (!fullscreen) Column {
+                CenterAlignedTopAppBar(
+                    colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                        containerColor = App.colors.card,
+                        navigationIconContentColor = App.colors.accent,
+                        actionIconContentColor = App.colors.accent,
+                        titleContentColor = App.colors.label,
+                    ),
                     navigationIcon = {
                         IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, "Geri")
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBackIos, "Geri")
                         }
                     },
                     title = {
-                        Column {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(doc.name, maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 style = MaterialTheme.typography.titleMedium)
                             Text(doc.kind.label + " · " + Fmt.size(doc.size), maxLines = 1,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                style = MaterialTheme.typography.labelSmall,
+                                color = App.colors.secondaryLabel)
                         }
                     },
                     actions = {
@@ -151,7 +177,7 @@ fun ViewerScaffold(
                             }
                         }
                         Box {
-                            IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, "Diğer") }
+                            IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreHoriz, "Diğer") }
                             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                                 val close = { menu = false }
                                 extraMenu(close)
@@ -167,7 +193,7 @@ fun ViewerScaffold(
                                 MenuItem("Yeniden adlandır", Icons.Default.DriveFileRenameOutline) {
                                     close(); renaming = true
                                 }
-                                MenuItem("Kopyasını kaydet…", Icons.Default.SaveAs) {
+                                MenuItem("Farklı kaydet (konum seç)…", Icons.Default.SaveAs) {
                                     close(); createDoc.launch(doc.name)
                                 }
                                 MenuItem("İndirilenler'e kaydet", Icons.Default.Download) {
@@ -181,15 +207,21 @@ fun ViewerScaffold(
                                     close(); controller.run { FileOps.openWith(ctx, doc) }
                                 }
                                 MenuItem("Bilgi", Icons.Default.Info) { close(); info = true }
-                                MenuItem("Sil", Icons.Default.Delete) { close(); deleting = true }
+                                MenuDivider()
+                                MenuItem("Sil", Icons.Default.Delete, destructive = true) { close(); deleting = true }
                             }
                         }
                     },
                 )
-                if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                Box(Modifier.fillMaxWidth().height(0.5.dp).background(App.colors.separator))
+                if (busy) LinearProgressIndicator(
+                    Modifier.fillMaxWidth().height(2.dp),
+                    color = App.colors.accent,
+                    trackColor = Color.Transparent,
+                )
             }
         },
-        bottomBar = bottomBar,
+        bottomBar = { if (!fullscreen) bottomBar() },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             content(PaddingValues())
@@ -209,14 +241,15 @@ fun ViewerScaffold(
     if (deleting) {
         ConfirmDialog(
             title = "Silinsin mi?",
-            text = "\"${doc.name}\" kalıcı olarak silinecek.",
+            text = deleteText(ctx, listOf(doc)),
             confirm = "Sil",
+            destructive = true,
             onDismiss = { deleting = false },
         ) {
             deleting = false
             controller.run("Silinemedi") {
-                FileOps.delete(ctx, doc)
-                toast(ctx, "Silindi")
+                val trashed = com.ironkemal.caki.Trash.deleteOrTrash(ctx, doc)
+                toast(ctx, if (trashed) "Çöp kutusuna taşındı" else "Silindi")
                 onDeleted()
             }
         }
@@ -225,10 +258,17 @@ fun ViewerScaffold(
 }
 
 @Composable
-fun MenuItem(text: String, icon: ImageVector, onClick: () -> Unit) {
+fun MenuItem(text: String, icon: ImageVector, destructive: Boolean = false, onClick: () -> Unit) {
+    val color = if (destructive) App.colors.destructive else App.colors.label
     DropdownMenuItem(
-        text = { Text(text) },
-        leadingIcon = { Icon(icon, null) },
+        text = { Text(text, style = MaterialTheme.typography.bodyLarge, color = color) },
+        trailingIcon = { Icon(icon, null, tint = if (destructive) color else App.colors.secondaryLabel) },
         onClick = onClick,
     )
+}
+
+/** Menüde benzer eylem gruplarını ayıran ince çizgi. */
+@Composable
+fun MenuDivider() {
+    HorizontalDivider(Modifier.padding(vertical = 4.dp), thickness = 0.5.dp, color = App.colors.separator)
 }

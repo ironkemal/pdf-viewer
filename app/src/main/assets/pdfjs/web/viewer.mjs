@@ -19585,6 +19585,7 @@ class SignatureManager {
   #drawCurves = null;
   #drawPlaceholder;
   #drawPath = null;
+  #drawStroke = null;
   #drawPathString = "";
   #drawPoints = null;
   #drawSVG;
@@ -19769,6 +19770,7 @@ class SignatureManager {
         this.#drawPathString = "";
         this.#drawPath?.remove();
         this.#drawPath = null;
+        this.#drawStroke = null;
         this.#drawPlaceholder.hidden = false;
         this.#drawThickness.value = 1;
         break;
@@ -19887,7 +19889,8 @@ class SignatureManager {
         };
         this.#disableButtons(true);
         const svgFactory = new DOMSVGFactory();
-        const path = this.#drawPath = svgFactory.createElement("path");
+        // CAKI: her vuruş ayrı <path>; tek dev "d" her harekette baştan ayrıştırılıp çiziliyordu.
+        const path = this.#drawPath = svgFactory.createElement("g");
         path.setAttribute("stroke-width", this.#drawThickness.value);
         this.#drawSVG.append(path);
         this.#drawSVG.addEventListener("pointerdown", drawCallback, options);
@@ -19904,19 +19907,22 @@ class SignatureManager {
       this.#drawCurves.curves.push({
         points: this.#drawPoints
       });
-      this.#drawPathString += `M ${offsetX} ${offsetY}`;
-      this.#drawPath.setAttribute("d", this.#drawPathString);
+      this.#drawPathString = `M ${offsetX} ${offsetY}`;
+      const stroke = this.#drawStroke = new DOMSVGFactory().createElement("path");
+      stroke.setAttribute("d", this.#drawPathString);
+      this.#drawPath.append(stroke);
+      // CAKI: "d" güncellemesi kare başına bir kez.
+      let rafId = 0;
+      const flush = () => {
+        rafId = 0;
+        stroke.setAttribute("d", this.#drawPathString);
+      };
       const finishDrawAC = new AbortController();
       const listenerDrawOptions = {
         signal: AbortSignal.any([signal, finishDrawAC.signal])
       };
       this.#drawSVG.addEventListener("contextmenu", noContextMenu, listenerDrawOptions);
-      this.#drawSVG.addEventListener("pointermove", evt => {
-        evt.preventDefault();
-        let {
-          offsetX: x,
-          offsetY: y
-        } = evt;
+      const addPoint = (x, y) => {
         x = Math.round(x);
         y = Math.round(y);
         const drawPoints = this.#drawPoints;
@@ -19930,9 +19936,28 @@ class SignatureManager {
           this.#drawPathString += `L${x} ${y}`;
         }
         drawPoints.push(x, y);
-        this.#drawPath.setAttribute("d", this.#drawPathString);
+      };
+      this.#drawSVG.addEventListener("pointermove", evt => {
+        if (evt.pointerId !== currentPointerId) {
+          return;
+        }
+        evt.preventDefault();
+        // CAKI: kareler arasında birleştirilen dokunuş noktalarını da al (hızlı imzada köşeli çizgi olmasın).
+        const events = evt.getCoalescedEvents?.() || [];
+        if (events.length > 1) {
+          const {
+            left,
+            top
+          } = this.#drawSVG.getBoundingClientRect();
+          for (const ce of events) {
+            addPoint(ce.clientX - left, ce.clientY - top);
+          }
+        } else {
+          addPoint(evt.offsetX, evt.offsetY);
+        }
+        rafId ||= requestAnimationFrame(flush);
       }, listenerDrawOptions);
-      this.#drawSVG.addEventListener("pointerup", evt => {
+      const endStroke = evt => {
         const {
           pointerId: pId
         } = evt;
@@ -19941,13 +19966,21 @@ class SignatureManager {
         }
         currentPointerId = NaN;
         evt.preventDefault();
-        this.#drawSVG.releasePointerCapture(pId);
+        try {
+          this.#drawSVG.releasePointerCapture(pId);
+        } catch {}
         finishDrawAC.abort();
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+        }
         if (this.#drawPoints.length === 2) {
           this.#drawPathString += `L${this.#drawPoints[0]} ${this.#drawPoints[1]}`;
-          this.#drawPath.setAttribute("d", this.#drawPathString);
         }
-      }, listenerDrawOptions);
+        flush();
+      };
+      this.#drawSVG.addEventListener("pointerup", endStroke, listenerDrawOptions);
+      // CAKI: pdf.js pointercancel'i dinlemiyordu; iptal olunca sonraki dokunuşlar yok sayılıyordu.
+      this.#drawSVG.addEventListener("pointercancel", endStroke, listenerDrawOptions);
     };
     if (this.#drawCurves) {
       this.#drawSVG.addEventListener("pointerdown", drawCallback, options);

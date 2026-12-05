@@ -113,4 +113,23 @@ object ImageIO {
         pdf.close()
         return f
     }
+
+    /** En uzun kenarı [maxSide] olacak şekilde küçültüp JPEG olarak geçici dosyaya yazar. */
+    fun resizedJpeg(context: Context, bitmap: Bitmap, maxSide: Int, quality: Int, originalName: String): File {
+        val scale = minOf(1f, maxSide.toFloat() / maxOf(bitmap.width, bitmap.height))
+        val w = (bitmap.width * scale).toInt().coerceAtLeast(1)
+        val h = (bitmap.height * scale).toInt().coerceAtLeast(1)
+        val scaled = if (scale < 1f) Bitmap.createScaledBitmap(bitmap, w, h, true) else bitmap
+        val opaque = if (scaled.hasAlpha()) {
+            Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also {
+                android.graphics.Canvas(it).apply { drawColor(android.graphics.Color.WHITE); drawBitmap(scaled, 0f, 0f, null) }
+            }
+        } else scaled
+        val base = originalName.substringBeforeLast('.').ifEmpty { "resim" }
+        val out = FileOps.newTempFile(context, "$base (${w}x$h).jpg")
+        out.outputStream().use { opaque.compress(Bitmap.CompressFormat.JPEG, quality, it) }
+        if (opaque !== scaled && opaque !== bitmap) opaque.recycle()
+        if (scaled !== bitmap) scaled.recycle()
+        return out
+    }
 }

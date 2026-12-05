@@ -25,7 +25,12 @@ import com.ironkemal.caki.Doc
 import com.ironkemal.caki.FileKind
 import com.ironkemal.caki.FileOps
 import com.ironkemal.caki.ui.ViewerScaffold
+import com.ironkemal.caki.ui.IconTile
+import com.ironkemal.caki.ui.PrimaryButton
+import com.ironkemal.caki.ui.SecondaryButton
+import com.ironkemal.caki.ui.colorFor
 import com.ironkemal.caki.ui.iconFor
+import androidx.compose.foundation.layout.fillMaxWidth
 import com.ironkemal.caki.ui.rememberViewerController
 
 /** Uygulama içinde gösterilemeyen türler (eski .doc, sunumlar, bilinmeyenler). */
@@ -48,9 +53,9 @@ fun OtherViewer(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Icon(iconFor(doc.kind), null, Modifier.size(72.dp), tint = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.height(16.dp))
-            Text(doc.name, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+            IconTile(iconFor(doc.kind), colorFor(doc.kind), size = 80.dp)
+            Spacer(Modifier.height(20.dp))
+            Text(doc.name, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
             Spacer(Modifier.height(8.dp))
             Text(
                 if (doc.kind == FileKind.SLIDES) "Sunum dosyaları uygulama içinde gösterilemiyor."
@@ -65,17 +70,19 @@ fun OtherViewer(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(24.dp))
-            Button(onClick = { controller.run { FileOps.openWith(ctx, doc) } }) {
-                Icon(Icons.AutoMirrored.Filled.OpenInNew, null)
-                Spacer(Modifier.size(8.dp))
-                Text("Başka uygulamayla aç")
-            }
-            Spacer(Modifier.height(8.dp))
-            OutlinedButton(onClick = onShowAsText) {
-                Icon(Icons.Default.TextFields, null)
-                Spacer(Modifier.size(8.dp))
-                Text("Metin olarak göster")
-            }
+            PrimaryButton(
+                "Başka uygulamayla aç",
+                onClick = { controller.run { FileOps.openWith(ctx, doc) } },
+                icon = Icons.AutoMirrored.Filled.OpenInNew,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(10.dp))
+            SecondaryButton(
+                "Metin olarak göster",
+                onClick = onShowAsText,
+                icon = Icons.Default.TextFields,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }

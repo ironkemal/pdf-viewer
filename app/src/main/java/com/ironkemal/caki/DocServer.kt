@@ -32,7 +32,7 @@ object DocServer {
     fun docPath(token: String, doc: Doc) = "/doc/$token/" + Uri.encode(doc.name)
 
     fun pdfViewerUrl(token: String, doc: Doc) =
-        "$BASE/assets/pdfjs/web/viewer.html?file=" + Uri.encode(docPath(token, doc)) + "#pagemode=none"
+        "$BASE/assets/pdfjs/web/viewer.html?file=" + Uri.encode(docPath(token, doc))
 
     fun docViewerUrl(token: String, doc: Doc, mode: String) =
         "$BASE/assets/viewers/doc.html?mode=$mode&name=" + Uri.encode(doc.name) +

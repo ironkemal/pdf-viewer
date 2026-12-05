@@ -58,6 +58,9 @@ android {
     }
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        // BouncyCastle jar'larında ortak dosyalar (PDFBox bağımlılığı)
+        resources.excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF"
+        resources.excludes += "META-INF/DEPENDENCIES"
     }
 }
 
@@ -75,8 +78,20 @@ dependencies {
     implementation("androidx.print:print:1.0.0")
     implementation("androidx.exifinterface:exifinterface:1.3.7")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    // PDF araçları: birleştir, böl, döndür, sayfa numarası, filigran, şifre, küçült
+    implementation("com.tom-roush:pdfbox-android:2.0.27.0")
+    // Uygulama kilidi / gizli kasa: parmak izi, yüz, ekran kilidi
+    implementation("androidx.biometric:biometric:1.1.0")
+    implementation("androidx.fragment:fragment-ktx:1.8.5")
+    implementation("androidx.lifecycle:lifecycle-process:2.8.7")
+    // Cihaz içi metin tanıma (OCR) ve QR/barkod okuyucu (Google Play hizmetleri; model Play üzerinden iner)
+    implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.0")
+    implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     // Belge tarayıcı: kenar algılama, köşe düzeltme, filtreler, çok sayfa, galeriden ekleme (Google Play hizmetleri)
     implementation("com.google.android.gms:play-services-mlkit-document-scanner:16.0.0-beta1")
+
+    // Uygulama içi güncelleme uyarısı (Play'de yeni sürüm varsa)
+    implementation("com.google.android.play:app-update-ktx:2.1.0")
 
     testImplementation("junit:junit:4.13.2")
 }

@@ -86,6 +86,19 @@ def tap_text(text, long=False, timeout=15):
     return False
 
 
+def tap_text_desc(desc):
+    """Simge düğmesine erişilebilirlik adıyla dokunur."""
+    sh("uiautomator", "dump", "/sdcard/ui.xml")
+    xml = subprocess.run(["adb", "exec-out", "cat", "/sdcard/ui.xml"], capture_output=True).stdout.decode("utf-8", "replace")
+    m = re.search(r'<node [^>]*?content-desc="%s"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"' % re.escape(desc), xml)
+    if not m:
+        print(f"!! bulunamadı: {desc}", flush=True)
+        return False
+    x1, y1, x2, y2 = map(int, m.groups())
+    touch((x1 + x2) // 2, (y1 + y2) // 2)
+    return True
+
+
 def demo_bar():
     sh("settings", "put", "global", "sysui_demo_allowed", "1")
     for extra in (["-e", "command", "enter"],
@@ -161,6 +174,16 @@ def series(prefix, full=True):
     tap_text("Download")
     time.sleep(2)
     shot(f"{prefix}-6-klasorler")
+    # Menü (yeni özellikler) ve çoklu seçim
+    open_home()
+    if tap_text_desc("Diğer"):
+        time.sleep(2)
+        shot(f"{prefix}-7-menu")
+        sh("input", "keyevent", "KEYCODE_BACK")
+        time.sleep(1)
+    tap_text("Kira Sözleşmesi.pdf", long=True)
+    time.sleep(2)
+    shot(f"{prefix}-8-secim")
 
 
 def main():
@@ -169,7 +192,13 @@ def main():
     sh("appops", "set", "--uid", PKG, "MANAGE_EXTERNAL_STORAGE", "allow")
     # Örnek dosyalar
     for f in sorted((ROOT / "samples").iterdir()):
-        adb("push", str(f), f"{DL}/{f.name}")
+        # Açılışın hemen ardından paylaşılan depolama kısa süre bağlantıyı koparabiliyor → yeniden dene.
+        for deneme in range(6):
+            if subprocess.run(["adb", "push", str(f), f"{DL}/{f.name}"]).returncode == 0:
+                break
+            time.sleep(10)
+        else:
+            raise SystemExit(f"kopyalanamadı: {f.name}")
     sh("content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary")
     time.sleep(5)
     demo_bar()

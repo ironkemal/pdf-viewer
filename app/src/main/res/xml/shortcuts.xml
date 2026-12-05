@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Uygulama simgesine basılı tutunca çıkan kısayollar -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="scan"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_scan"
+        android:shortcutShortLabel="@string/shortcut_scan"
+        android:shortcutLongLabel="@string/shortcut_scan_long">
+        <intent
+            android:action="com.ironkemal.caki.SCAN"
+            android:targetPackage="com.ironkemal.caki"
+            android:targetClass="com.ironkemal.caki.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="qr"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_qr"
+        android:shortcutShortLabel="@string/shortcut_qr"
+        android:shortcutLongLabel="@string/shortcut_qr">
+        <intent
+            android:action="com.ironkemal.caki.QR"
+            android:targetPackage="com.ironkemal.caki"
+            android:targetClass="com.ironkemal.caki.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="recents"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_recent"
+        android:shortcutShortLabel="@string/shortcut_recents"
+        android:shortcutLongLabel="@string/shortcut_recents">
+        <intent
+            android:action="com.ironkemal.caki.RECENTS"
+            android:targetPackage="com.ironkemal.caki"
+            android:targetClass="com.ironkemal.caki.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="trash"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_trash"
+        android:shortcutShortLabel="@string/shortcut_trash"
+        android:shortcutLongLabel="@string/shortcut_trash">
+        <intent
+            android:action="com.ironkemal.caki.TRASH"
+            android:targetPackage="com.ironkemal.caki"
+            android:targetClass="com.ironkemal.caki.MainActivity" />
+    </shortcut>
+</shortcuts>

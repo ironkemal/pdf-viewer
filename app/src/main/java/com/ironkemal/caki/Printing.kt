@@ -69,3 +69,18 @@ object Printing {
         manager(activity).print(jobName(name), adapter, PrintAttributes.Builder().build())
     }
 }
+
+/** WebView içeriğini (Word, tablo, metin) yazdırma ekranı açmadan A4 PDF olarak [out] dosyasına yazar. */
+suspend fun exportWebViewToPdf(webView: WebView, name: String, out: File) =
+    kotlinx.coroutines.suspendCancellableCoroutine<Unit> { cont ->
+        val attrs = PrintAttributes.Builder()
+            .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
+            .setResolution(PrintAttributes.Resolution("pdf", "pdf", 600, 600))
+            .setMinMargins(PrintAttributes.Margins(500, 500, 500, 500))
+            .build()
+        android.print.PdfExporter.export(webView.createPrintDocumentAdapter(name), attrs, out) { ok, error ->
+            if (!cont.isActive) return@export
+            if (ok) cont.resumeWith(Result.success(Unit))
+            else cont.resumeWith(Result.failure(IllegalStateException(error ?: "PDF oluşturulamadı")))
+        }
+    }
