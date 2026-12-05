@@ -141,3 +141,66 @@ html.cakiNight .pdfViewer .page .annotationEditorLayer { filter: invert(1) hue-r
 
 /* --- Tam ekran: araç çubuğu gizli, sayfa tüm ekranı kullanır --- */
 html.cakiFull #toolbarContainer, html.cakiFull #cakiEditBar { display: none !important; }
+
+/* İmza çizim alanı: parmak hareketi kaydırma/yakınlaştırma sayılıp çizgi kesilmesin (pointercancel). */
+#addSignatureDrawContainer > svg,
+#addSignatureDrawContainer > span {
+  touch-action: none;
+}
+
+/* İmza menüsü düğmeye sağdan hizalanıyor; dar ekranda sol kenardan taşıp "Yeni imza ekle" kesiliyordu. */
+@media all and (max-width: 600px) {
+  #editorSignatureParamsToolbar {
+    position: fixed !important;
+    left: 8px !important;
+    right: auto !important;
+    top: 56px !important;
+    max-width: calc(100vw - 16px);
+  }
+  #editorSignatureParamsToolbar::before,
+  #editorSignatureParamsToolbar::after { display: none; }
+}
+
+/* ---------- Metin kutusu araç çubuğu (Taşı / A− / A+ / Renk / Sil) ---------- */
+.freeTextEditor > .cakiTextBar { display: none; }
+.freeTextEditor.selectedEditor > .cakiTextBar {
+  display: flex;
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 8px);
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.25);
+  font: 600 15px/1 Roboto, "Noto Sans", sans-serif;
+  color: #1b1b1f;
+  z-index: 20;
+  white-space: nowrap;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.freeTextEditor.selectedEditor > .cakiTextBar.below { bottom: auto; top: calc(100% + 8px); }
+.cakiTextBar > button {
+  min-width: 40px; height: 36px; padding: 0 6px;
+  border: 0; border-radius: 9px; background: transparent; color: inherit; font: inherit;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.cakiTextBar > button:active { background: #e4e8f2; }
+.cakiTextBar > button small { font-size: 12px; margin-left: 1px; }
+.cakiTextBar svg { width: 20px; height: 20px; fill: currentColor; }
+.cakiTextBar > .move { touch-action: none; cursor: move; background: #e8eefb; color: #2b4c7e; }
+.cakiTextBar > .del { color: #b3261e; }
+.cakiTextBar > .color i { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #c4c7d0; display: block; }
+.cakiTextBar > .swatches {
+  position: absolute; left: 0; top: calc(100% + 6px); display: flex; gap: 6px; padding: 6px;
+  background: #fff; border-radius: 12px; box-shadow: 0 2px 10px rgb(0 0 0 / 0.25);
+}
+.cakiTextBar > .swatches[hidden] { display: none; }
+.cakiTextBar > .swatches > button { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #c4c7d0; padding: 0; }
+.cakiTextBar.below > .swatches { top: auto; bottom: calc(100% + 6px); }
+/* pdf.js'in kendi küçük çubuğu (yalnızca Sil) bizimkiyle çakışmasın */
+.freeTextEditor > .editToolbar { display: none !important; }
+.freeTextEditor.cakiMoving { opacity: 0.85; }
+/* Seçili ve yazma modunda olmayan kutu parmakla da sürüklensin (pdf.js'in kendi sürüklemesi) */
+.annotationEditorLayer .selectedEditor.draggable { touch-action: none; }

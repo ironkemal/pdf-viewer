@@ -58,9 +58,28 @@ video/ses, ZIP. Her dosyada: paylaş, yazdır, yeniden adlandır, sil, kopyasın
     telefon için yeniden stillenmiş araç çubuğu (≤600px'te yakınlaştırma düğmeleri gizli, 360px'e sığar) ve alt
     düzenleme çubuğu `#cakiEditBar` (Geri al / Yinele / Sil / Bitti → pdf.js `editingaction` olayları;
     durum `annotationeditorstateschanged`'den; test için `caki.editState()`)
+  - `web/viewer.mjs` yamalı (`CAKI:` yorumlarıyla işaretli; pdf.js güncellenirse yeniden uygula): imza çizim
+    penceresi her vuruşu ayrı `<path>`'e yazar, `d`'yi kare başına günceller, birleştirilmiş dokunuş noktalarını
+    alır ve `pointercancel`'i işler. `caki.css`'te çizim alanına `touch-action: none` (yoksa Android parmak
+    hareketini kaydırma sayıp çizgiyi kesiyordu) ve dar ekranda imza menüsü sola taşmasın diye sabit konum.
   - `web/caki/`: pdf-lib + fontkit + Liberation Sans. Kaydederken WinAnsi dışı karakter (ğ, ş, ı, İ…) varsa
     form alanı ve FreeText görünümleri gömülü fontla yeniden üretilir (yoksa diğer okuyucularda harfler düşüyor).
-- `app/src/main/assets/viewers/doc.html` — mammoth (docx), SheetJS 0.18.5 (xlsx/xls/ods/csv), düz metin
+- `app/src/main/assets/viewers/doc.html` — Word: docx-preview 0.3.7 (+ jszip) ile sayfa sayfa birebir görünüm
+  (başarısızsa mammoth düz görünümüne düşer), SheetJS 0.18.5 (xlsx/xls/ods/csv), düz metin
+  - Word ayrıntıları: Word'ün sayfa sonu işareti yoksa taşan sayfalar paragraf/tablo satırından bölünür (`paginate`);
+    docx-preview'ın belge varsayılan yazı tipini `span`a yazması paragraf stilini eziyordu → `demoteRunDefaults`;
+    sayfalar CSS `zoom` ile ekrana sığdırılır. Calibri/Cambria/Times/Arial yerine ölçüsü aynı açık fontlar
+    `viewers/fonts/` (Carlito, Caladea, Liberation; Latin+Türkçe alt kümesi woff2).
+  - "PDF olarak düzenle" (WebDocViewer, kalem simgesi): `cakiDoc.exportPdf(id)` sayfaları html-to-image ile
+    ~200 dpi JPEG'e çevirip pdf-lib ile PDF yapar (metin seçilemez, görüntü birebir), `PdfJsBridge` ile Android'e
+    gönderilir → İndirilenler/Infinity File/<ad>.pdf → PDF düzenleyicide açılır. Özgün .docx değişmez.
+- PDF dokun-yaz (`caki.js` `setupTapToType`): form alanı olmayan PDF'de, düzenleme kipi kapalıyken boş yere
+  dokununca FreeText kipine geçilip orada metin kutusu açılır; var olan kutuya dokunulursa o düzenlenir.
+  Bağlantı/form/imza/resim üzerinde ve metin seçiliyken devreye girmez. Test: `caki.tapToType()`.
+- Metin kutusu araç çubuğu (`caki.js` `setupTextBar`, Sejda tarzı): seçili FreeText kutusunun üstünde
+  Taşı tutamağı / A− / A+ / renk / Sil. Taşıma pdf.js'in `uiManager.setUpDragSession` → `dragSelectedEditors` →
+  `endDragSession` akışıyla (geri alınabilir, yazarken de çalışır); uiManager = `pdfViewer._layerProperties
+  .annotationEditorUIManager`. Boyut/renk `switchannotationeditorparams` (11/12) ile. Varsayılan yazı 14 pt.
 - İmza anahtarı repoda değil: CI `CAKI_KEYSTORE_B64`/`CAKI_KEYSTORE_PASSWORD` gizli değişkenlerini, yoksa
   Actions önbelleğindeki (`caki-signing-v1`) üretilmiş anahtarı kullanır. Önbellek 7 gün kullanılmazsa
   silinir → imza değişir, eski uygulama kaldırılıp yeni APK kurulmalı.
