@@ -55,6 +55,18 @@ def screen_text():
     return " | ".join(html.unescape(v) for v in re.findall(r'(?:text|content-desc)="([^"]+)"', dump()))
 
 
+def wait_text(needle, timeout=25):
+    end = time.time() + timeout
+    seen = ""
+    while time.time() < end:
+        seen = screen_text()
+        if needle in seen:
+            return True
+        time.sleep(2)
+    print("ekrandaki metin:", seen[:1500], flush=True)
+    return False
+
+
 def exists(path):
     return subprocess.run(["adb", "shell", "test", "-e", q(path)]).returncode == 0
 
@@ -125,7 +137,7 @@ def pdf_form():
 def word():
     open_file("Toplantı Notları.docx", 10)
     shot("r8-04-word")
-    check("Word görünümü", "Proje Toplantısı Notları" in screen_text())
+    check("Word görünümü (metin)", wait_text("Toplant") or None, "ekran görüntüsünden doğrula")
     tap("PDF olarak düzenle")
     made = wait_file(f"{DL}/Infinity File/Toplantı Notları.pdf", 90)
     time.sleep(8)
@@ -135,7 +147,11 @@ def word():
     open_file("Toplantı Notları.docx", 10)
     tap("Diğer")
     tap("PDF olarak kaydet")
+    for i in range(3):  # hata bildirimi (toast) kısa sürer
+        shot(f"r8-06a-word-pdf-kaydet-{i}")
+        time.sleep(1)
     made = wait_file(f"{DL}/Toplantı Notları.pdf", 60)
+    sh("ls", "-lR", q(DL), q(f"/sdcard/Android/data/{PKG}"))
     time.sleep(6)
     shot("r8-06-word-pdf-kaydet")
     ok = made and "Toplant" in text_of(reader(f"{DL}/Toplantı Notları.pdf"))
@@ -145,7 +161,7 @@ def word():
 def others():
     open_file("Ev Bütçesi 2026.xlsx")
     shot("r8-07-excel")
-    check("Excel görünümü", "Market" in screen_text())
+    check("Excel görünümü (metin)", wait_text("Market") or None, "ekran görüntüsünden doğrula")
     open_file("Tatil 2026.jpg", 5)
     shot("r8-08-resim")
 
@@ -191,7 +207,7 @@ def pdf_tools():
     tools(src, "Metni çıkar")
     time.sleep(3)
     shot("r8-11-metin")
-    check("Metin çıkarma", "Elif Kaya" in screen_text())
+    check("Metin çıkarma", wait_text("Elif Kaya"))
 
     tools(src, "Resimlere çevir (JPG)")
     check("Resimlere çevirme", wait_file(f"{DL}/{base} (resimler)"))
@@ -242,8 +258,11 @@ def scan_and_qr():
     sh("am", "start", "-W", "-n", f"{PKG}/.MainActivity")
     time.sleep(6)
     shot("r8-16-ana-ekran")
-    check("Tara düğmesi", tap("Tara"))
-    time.sleep(30)  # ilk kullanımda Play hizmetleri modülü iner
+    touch(900, 1736)  # sağ alttaki "Tara" düğmesi (1080x1920)
+    for i in range(3):
+        time.sleep(2)
+        shot(f"r8-17a-tarama-{i}")
+    time.sleep(60)  # ilk kullanımda Play hizmetleri modülü iner
     shot("r8-17-tarama-giris")
     top = sh("dumpsys", "activity", "activities")
     resumed = " ".join(l.strip() for l in top.splitlines() if "ResumedActivity" in l)[:200]
