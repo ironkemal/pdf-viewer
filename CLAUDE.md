@@ -130,3 +130,11 @@ video/ses, ZIP. Her dosyada: paylaş, yazdır, yeniden adlandır, sil, kopyasın
   "Mağaza ekran görüntüleri" workflow'u (`store/shoot.py`, emülatör). Gizlilik sayfası kaynağı `store/infinity-file-gizlilik.html`
   → infinitymade.de (`ironkemal/infinitymade-company`).
 - ML Kit Document Scanner birleşik manifeste `INTERNET` ekler ve Google'a tanılama verisi gönderir → Veri güvenliği formunda beyan edildi.
+
+## Yayından önce (zorunlu)
+- **Birleştirilmemiş dal kontrolü:** `git fetch --prune && git branch -r --no-merged origin/claude/pdf-file-viewer-app-0is94a`.
+  Listede dal varsa Kemal'e söyle ve birleştirmeden yayın/ekran görüntüsü yapma. (Kasım 2026'da ayrı oturumların işleri
+  dallarda kaldı; Play'e eski sürüm gitti.)
+- Yayın dalı `claude/pdf-file-viewer-app-0is94a`; oturum sonunda iş bu dala birleştirilir.
+- Uygulama içi güncelleme uyarısı `AppUpdate.kt` (Play In-App Updates, IMMEDIATE; yalnız Play'den kurulumda çalışır).
+
