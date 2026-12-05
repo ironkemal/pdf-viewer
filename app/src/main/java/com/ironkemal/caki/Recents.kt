@@ -154,6 +154,12 @@ object Recents {
     }
 
     @Synchronized
+    fun removeAll(context: Context, uris: Collection<String>) {
+        val set = uris.toSet()
+        save(context, list(context).filterNot { it.uri in set })
+    }
+
+    @Synchronized
     fun replace(context: Context, old: Uri, newDoc: Doc) {
         save(context, list(context).map {
             if (it.uri == old.toString()) it.copy(uri = newDoc.uri.toString(), path = newDoc.file?.absolutePath, name = newDoc.name)

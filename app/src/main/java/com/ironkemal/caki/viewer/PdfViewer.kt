@@ -10,6 +10,7 @@ import android.webkit.WebView
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,6 +22,12 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.BookmarkAdd
+import androidx.compose.material.icons.filled.Bookmarks
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -41,6 +48,7 @@ import com.ironkemal.caki.DocServer
 import com.ironkemal.caki.FileOps
 import com.ironkemal.caki.Printing
 import com.ironkemal.caki.ui.ViewerScaffold
+import com.ironkemal.caki.ui.rememberSaveAs
 import com.ironkemal.caki.ui.rememberViewerController
 import com.ironkemal.caki.ui.toast
 import kotlinx.coroutines.CompletableDeferred
@@ -60,6 +68,15 @@ class PdfJsBridge(private val cacheDir: File) {
     @JavascriptInterface
     fun onLoaded(pages: String) {
         android.util.Log.i("Caki", "PDF yüklendi, sayfa: $pages")
+    }
+
+    /** Sesli okuma için istenen sayfa metni (bkz. caki.reader.pageText). */
+    @Volatile
+    var onPageTextListener: ((Int, Int, String) -> Unit)? = null
+
+    @JavascriptInterface
+    fun onPageText(reqId: Int, page: Int, text: String) {
+        main.post { onPageTextListener?.invoke(reqId, page, text) }
     }
 
     @JavascriptInterface
@@ -136,6 +153,38 @@ fun PdfViewer(doc: Doc, onBack: () -> Unit, onDocChanged: (Doc) -> Unit, onDelet
     bridge.onLoadErrorListener = { msg -> if (fallbackReason == null) fallbackReason = "PDF.js hatası: $msg" }
     var webView by remember { mutableStateOf<WebView?>(null) }
     var askUnsaved by remember { mutableStateOf(false) }
+    val saveAs = rememberSaveAs()
+
+    // --- Okuma özellikleri ---
+    var night by remember { mutableStateOf(false) }
+    var fullscreen by remember { mutableStateOf(false) }
+    var bookmarks by remember { mutableStateOf<List<Pair<Int, String>>?>(null) }
+    val reader = remember { ReadAloud(ctx) }
+    var readPage by remember { mutableStateOf(0) }
+    var readReq by remember { mutableStateOf(0) }
+    DisposableEffect(Unit) { onDispose { reader.shutdown() } }
+    fun js(script: String) { webView?.evaluateJavascript(script, null) }
+    fun readPageAt(page: Int) {
+        readPage = page
+        readReq++
+        reader.label = "Sayfa $page"
+        js("caki.reader.goTo($page); caki.reader.pageText($readReq, $page)")
+    }
+    bridge.onPageTextListener = { req, page, text ->
+        if (req == readReq && reader.active) {
+            if (text.isBlank()) {
+                reader.stop()
+                toast(ctx, "Sayfa $page'de okunacak metin yok (taranmış sayfa olabilir; PDF araçları > Metni tanı ile metne çevirebilirsiniz)")
+            } else reader.speak(text)
+        }
+    }
+    reader.onFinished = {
+        controller.run {
+            val count = webView?.evalJs("caki.reader.pageCount()")?.toIntOrNull() ?: 0
+            if (readPage < count) readPageAt(readPage + 1) else { reader.stop(); toast(ctx, "Belgenin sonu") }
+        }
+    }
+    reader.onError = { toast(ctx, it); reader.stop() }
 
     var pendingChooser by remember { mutableStateOf<ValueCallback<Array<Uri>>?>(null) }
     val chooser = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -195,14 +244,28 @@ fun PdfViewer(doc: Doc, onBack: () -> Unit, onDocChanged: (Doc) -> Unit, onDelet
             onDocChanged(doc.copy(size = f.length(), lastModified = System.currentTimeMillis()))
             return true
         }
-        val saved = FileOps.saveToDownloads(ctx, doc.name, "application/pdf", f)
+        // Özgün dosyaya yazılamıyor (başka uygulamaya ait): nereye kaydedileceğini sor.
+        toast(ctx, "Özgün dosyaya yazılamıyor; kaydedilecek yeri seçin")
+        val saved = saveAs.save(doc.name, "application/pdf", f) {
+            FileOps.saveToDownloads(ctx, doc.name, "application/pdf", f)
+        } ?: return false
         webView?.evaluateJavascript("caki.markSaved()", null)
-        toast(ctx, "Özgün dosyaya yazılamadı; İndirilenler/${com.ironkemal.caki.AppInfo.DOWNLOAD_DIR} klasörüne kaydedildi: ${saved.name}")
+        toast(ctx, "Kaydedildi: ${saved.name}")
         return true
     }
 
     BackHandler {
-        controller.run { if (isModified()) { askUnsaved = true } else { onBack() } }
+        if (fullscreen) {
+            fullscreen = false; js("caki.reader.setFullscreen(false)")
+        } else controller.run { if (isModified()) { askUnsaved = true } else { onBack() } }
+    }
+    LaunchedEffect(webView) {
+        // Sayfa yüklenince gece modu durumunu oku
+        repeat(20) {
+            delay(500)
+            val v = webView?.evalJs("window.caki && caki.reader ? String(caki.reader.isNight()) : 'x'")?.trim('"')
+            if (v == "true" || v == "false") { night = v == "true"; return@LaunchedEffect }
+        }
     }
 
     ViewerScaffold(
@@ -223,6 +286,54 @@ fun PdfViewer(doc: Doc, onBack: () -> Unit, onDocChanged: (Doc) -> Unit, onDelet
                 Icon(Icons.Default.Save, "Kaydet")
             }
         },
+        fullscreen = fullscreen,
+        bottomBar = {
+            if (reader.active) ReadAloudBar(reader, onStop = { reader.stop() },
+                onPrev = { if (readPage > 1) readPageAt(readPage - 1) },
+                onNext = { controller.run {
+                    val count = webView?.evalJs("caki.reader.pageCount()")?.toIntOrNull() ?: 0
+                    if (readPage < count) readPageAt(readPage + 1)
+                } })
+        },
+        extraMenu = { close ->
+            com.ironkemal.caki.ui.MenuItem(if (night) "Gece modunu kapat" else "Gece modu", Icons.Default.DarkMode) {
+                close()
+                controller.run { night = webView?.evalJs("caki.reader.toggleNight()") == "true" }
+            }
+            com.ironkemal.caki.ui.MenuItem("Tam ekran", Icons.Default.Fullscreen) {
+                close(); fullscreen = true; js("caki.reader.setFullscreen(true)")
+            }
+            com.ironkemal.caki.ui.MenuItem("Sesli oku", Icons.Default.RecordVoiceOver) {
+                close()
+                controller.run {
+                    val p = webView?.evalJs("caki.reader.page()")?.toIntOrNull() ?: 1
+                    reader.begin()
+                    readPageAt(p)
+                }
+            }
+            com.ironkemal.caki.ui.MenuItem("Bu sayfaya yer imi ekle", Icons.Default.BookmarkAdd) {
+                close()
+                controller.run {
+                    if (webView?.evalJs("caki.reader.addBookmark()") == "true") {
+                        toast(ctx, "Yer imi eklendi (sayfa ${webView?.evalJs("caki.reader.page()")})")
+                    }
+                }
+            }
+            com.ironkemal.caki.ui.MenuItem("Yer imleri", Icons.Default.Bookmarks) {
+                close()
+                controller.run { bookmarks = loadBookmarks(webView) }
+            }
+            com.ironkemal.caki.ui.MenuItem("PDF araçları", Icons.Default.Build) {
+                close()
+                controller.run("Açılamadı") {
+                    // Kaydedilmemiş düzenlemeler varsa onları içeren güncel PDF ile çalış
+                    val intent = if (isModified()) {
+                        com.ironkemal.caki.pdf.PdfToolsActivity.intentForWork(ctx, doc, currentPdf(forceExport = true))
+                    } else com.ironkemal.caki.pdf.PdfToolsActivity.intent(ctx, listOf(doc))
+                    ctx.startActivity(intent)
+                }
+            }
+        },
     ) {
         val reason = fallbackReason
         if (loadError != null) {
@@ -240,7 +351,7 @@ fun PdfViewer(doc: Doc, onBack: () -> Unit, onDocChanged: (Doc) -> Unit, onDelet
                 }
                 NativePdfView(served.file, Modifier.weight(1f)) { loadError = it }
             }
-        } else if (served != null) AndroidView(
+        } else if (served != null) Box(Modifier.fillMaxSize()) { AndroidView(
             modifier = Modifier.fillMaxSize().imePadding(),
             factory = { c ->
                 WebView(c).apply {
@@ -256,6 +367,8 @@ fun PdfViewer(doc: Doc, onBack: () -> Unit, onDocChanged: (Doc) -> Unit, onDelet
                 }
             },
         )
+            if (fullscreen) FullscreenExitButton { fullscreen = false; js("caki.reader.setFullscreen(false)") }
+        }
     }
 
     DisposableEffect(Unit) {
@@ -265,6 +378,14 @@ fun PdfViewer(doc: Doc, onBack: () -> Unit, onDocChanged: (Doc) -> Unit, onDelet
         }
     }
 
+    bookmarks?.let { list ->
+        BookmarksDialog(
+            list,
+            onGo = { p -> bookmarks = null; js("caki.reader.goTo($p)") },
+            onDelete = { p -> js("caki.reader.removeBookmark($p)"); bookmarks = list.filterNot { it.first == p } },
+            onDismiss = { bookmarks = null },
+        )
+    }
     if (askUnsaved) {
         AlertDialog(
             onDismissRequest = { askUnsaved = false },

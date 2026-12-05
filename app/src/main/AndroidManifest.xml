@@ -11,7 +11,14 @@
         android:maxSdkVersion="29"
         tools:ignore="ScopedStorage" />
 
+    <!-- Ses kaydedici -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
     <queries>
+        <!-- Sesli okuma (TextToSpeech) motorunu bulabilmek için -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:mimeType="*/*" />
@@ -27,16 +34,31 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Caki">
 
+        <!-- ML Kit: metin tanıma ve barkod modülleri kurulumda indirilsin -->
+        <meta-data
+            android:name="com.google.mlkit.vision.DEPENDENCIES"
+            android:value="ocr,barcode_ui" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
+
+        <activity
+            android:name=".pdf.PdfToolsActivity"
+            android:exported="false"
+            android:label="PDF araçları"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".ViewerActivity"

@@ -133,3 +133,11 @@
   white-space: nowrap;
 }
 #cakiHint.gone { opacity: 0; }
+
+/* --- Gece modu: sayfalar koyu zeminde açık yazı --- */
+html.cakiNight #viewerContainer { background: #121212 !important; }
+html.cakiNight .pdfViewer .page { filter: invert(0.92) hue-rotate(180deg); box-shadow: none; border-color: transparent; }
+html.cakiNight .pdfViewer .page .annotationEditorLayer { filter: invert(1) hue-rotate(180deg); }
+
+/* --- Tam ekran: araç çubuğu gizli, sayfa tüm ekranı kullanır --- */
+html.cakiFull #toolbarContainer, html.cakiFull #cakiEditBar { display: none !important; }

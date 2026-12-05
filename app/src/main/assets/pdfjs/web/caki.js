@@ -289,7 +289,83 @@
     return await doc.save({ useObjectStreams: false });
   }
 
+  // --- Okuma özellikleri: gece modu, yer imleri, sayfa metni, tam ekran -----------------
+  var LS_NIGHT = "caki.night", LS_MARKS = "caki.bookmarks";
+  function ls(k, v) {
+    try {
+      if (v === undefined) return localStorage.getItem(k);
+      localStorage.setItem(k, v);
+    } catch (e) { return null; }
+  }
+  function fingerprint() {
+    var d = window.PDFViewerApplication && window.PDFViewerApplication.pdfDocument;
+    return d && d.fingerprints ? d.fingerprints[0] : null;
+  }
+  function allMarks() {
+    try { return JSON.parse(ls(LS_MARKS) || "{}"); } catch (e) { return {}; }
+  }
+  function setNight(on) {
+    document.documentElement.classList.toggle("cakiNight", !!on);
+    ls(LS_NIGHT, on ? "1" : "0");
+    return !!on;
+  }
+  if (ls(LS_NIGHT) === "1") document.documentElement.classList.add("cakiNight");
+
+  var reader = {
+    isNight: function () { return document.documentElement.classList.contains("cakiNight"); },
+    setNight: setNight,
+    toggleNight: function () { return setNight(!reader.isNight()); },
+    page: function () { var a = window.PDFViewerApplication; return a ? a.page : 1; },
+    pageCount: function () { var a = window.PDFViewerApplication; return a ? a.pagesCount : 0; },
+    goTo: function (n) { var a = window.PDFViewerApplication; if (a) a.page = Math.max(1, Math.min(a.pagesCount, n | 0)); },
+    // Yer imleri: belge parmak izine göre saklanır
+    bookmarks: function () {
+      var fp = fingerprint();
+      return JSON.stringify(fp ? (allMarks()[fp] || []) : []);
+    },
+    addBookmark: function (label) {
+      var fp = fingerprint(); if (!fp) return false;
+      var all = allMarks(), list = all[fp] || [], p = reader.page();
+      list = list.filter(function (m) { return m.page !== p; });
+      list.push({ page: p, label: label || ("Sayfa " + p), at: Date.now() });
+      list.sort(function (a, b) { return a.page - b.page; });
+      all[fp] = list; ls(LS_MARKS, JSON.stringify(all));
+      return true;
+    },
+    removeBookmark: function (page) {
+      var fp = fingerprint(); if (!fp) return;
+      var all = allMarks();
+      all[fp] = (all[fp] || []).filter(function (m) { return m.page !== page; });
+      if (!all[fp].length) delete all[fp];
+      ls(LS_MARKS, JSON.stringify(all));
+    },
+    // Sayfa metnini (sesli okuma için) Android'e gönderir: CakiAndroid.onPageText(reqId, sayfa, metin)
+    pageText: function (reqId, page) {
+      var a = window.PDFViewerApplication, n = native();
+      a.pdfDocument.getPage(page).then(function (p) { return p.getTextContent(); }).then(function (tc) {
+        var out = "", lastY = null;
+        tc.items.forEach(function (it) {
+          if (!("str" in it)) return;
+          var y = it.transform ? it.transform[5] : null;
+          if (lastY !== null && y !== null && Math.abs(y - lastY) > 2) out += it.hasEOL ? "" : " ";
+          out += it.str + (it.hasEOL ? "\n" : "");
+          lastY = y;
+        });
+        n && n.onPageText && n.onPageText(reqId, page, out.replace(/-\n(?=\p{Ll})/gu, "").replace(/\s+\n/g, "\n"));
+      }).catch(function (e) {
+        n && n.onPageText && n.onPageText(reqId, page, "");
+      });
+    },
+    setFullscreen: function (on) {
+      document.documentElement.classList.toggle("cakiFull", !!on);
+      var vc = document.getElementById("viewerContainer");
+      if (vc) vc.style.top = on ? "0px" : "";
+      try { window.PDFViewerApplication.eventBus.dispatch("resize", { source: window }); } catch (e) {}
+    }
+  };
+
   window.caki = {
+    reader: reader,
     isModified: function () {
       var app = window.PDFViewerApplication;
       return !!(app && app.pdfDocument && app._annotationStorageModified &&

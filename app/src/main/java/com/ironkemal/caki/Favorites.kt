@@ -44,6 +44,29 @@ object Favorites {
         if (oldKey in keys.value) save(context, keys.value - oldKey + newKey)
     }
 
+    /** Çoklu seçimde: hepsini yıldızla ya da hepsinin yıldızını kaldır. */
+    @Synchronized
+    fun setAll(context: Context, keysToSet: Collection<String>, starred: Boolean) {
+        load(context)
+        save(context, if (starred) keys.value + keysToSet else keys.value - keysToSet.toSet())
+    }
+
+    /** Klasör taşınınca/yeniden adlandırılınca içindeki yıldızlar da taşınır. */
+    @Synchronized
+    fun moveUnder(context: Context, oldDir: String, newDir: String) {
+        load(context)
+        val prefix = "$oldDir/"
+        if (keys.value.none { it.startsWith(prefix) }) return
+        save(context, keys.value.map { if (it.startsWith(prefix)) newDir + "/" + it.removePrefix(prefix) else it }.toSet())
+    }
+
+    @Synchronized
+    fun removeUnder(context: Context, dir: String) {
+        load(context)
+        val prefix = "$dir/"
+        if (keys.value.any { it.startsWith(prefix) }) save(context, keys.value.filterNot { it.startsWith(prefix) }.toSet())
+    }
+
     @Synchronized
     fun remove(context: Context, key: String) {
         load(context)

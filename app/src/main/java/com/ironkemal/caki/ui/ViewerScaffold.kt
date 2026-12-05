@@ -101,8 +101,20 @@ fun ViewerScaffold(
     topActions: @Composable RowScope.() -> Unit = {},
     extraMenu: @Composable ColumnScope.(close: () -> Unit) -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
+    /** Tam ekran: üst çubuk ve sistem çubukları gizlenir. */
+    fullscreen: Boolean = false,
     content: @Composable (PaddingValues) -> Unit,
 ) {
+    val view = androidx.compose.ui.platform.LocalView.current
+    androidx.compose.runtime.DisposableEffect(fullscreen) {
+        val window = (view.context as? android.app.Activity)?.window
+        val c = window?.let { androidx.core.view.WindowCompat.getInsetsController(it, view) }
+        if (fullscreen) {
+            c?.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            c?.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+        }
+        onDispose { c?.show(androidx.core.view.WindowInsetsCompat.Type.systemBars()) }
+    }
     val ctx = LocalContext.current
     var menu by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
@@ -122,7 +134,7 @@ fun ViewerScaffold(
 
     Scaffold(
         topBar = {
-            Column {
+            if (!fullscreen) Column {
                 TopAppBar(
                     navigationIcon = {
                         IconButton(onClick = onBack) {
@@ -167,7 +179,7 @@ fun ViewerScaffold(
                                 MenuItem("Yeniden adlandır", Icons.Default.DriveFileRenameOutline) {
                                     close(); renaming = true
                                 }
-                                MenuItem("Kopyasını kaydet…", Icons.Default.SaveAs) {
+                                MenuItem("Farklı kaydet (konum seç)…", Icons.Default.SaveAs) {
                                     close(); createDoc.launch(doc.name)
                                 }
                                 MenuItem("İndirilenler'e kaydet", Icons.Default.Download) {
@@ -189,7 +201,7 @@ fun ViewerScaffold(
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             }
         },
-        bottomBar = bottomBar,
+        bottomBar = { if (!fullscreen) bottomBar() },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             content(PaddingValues())
@@ -209,14 +221,14 @@ fun ViewerScaffold(
     if (deleting) {
         ConfirmDialog(
             title = "Silinsin mi?",
-            text = "\"${doc.name}\" kalıcı olarak silinecek.",
+            text = deleteText(ctx, listOf(doc)),
             confirm = "Sil",
             onDismiss = { deleting = false },
         ) {
             deleting = false
             controller.run("Silinemedi") {
-                FileOps.delete(ctx, doc)
-                toast(ctx, "Silindi")
+                val trashed = com.ironkemal.caki.Trash.deleteOrTrash(ctx, doc)
+                toast(ctx, if (trashed) "Çöp kutusuna taşındı" else "Silindi")
                 onDeleted()
             }
         }
