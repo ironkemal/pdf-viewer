@@ -33,10 +33,12 @@ class MainActivity : FragmentActivity() {
     }
 
     private val request = mutableStateOf<HomeRequest?>(null)
+    private lateinit var update: AppUpdate
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        update = AppUpdate(this)
         AppLock.init(this)
         if (savedInstanceState == null) handle(intent)
         Trash.purgeOldAsync(this)
@@ -51,6 +53,11 @@ class MainActivity : FragmentActivity() {
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        update.check()
     }
 
     override fun onNewIntent(intent: Intent) {
