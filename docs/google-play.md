@@ -162,7 +162,7 @@ Hesap gerekmez, reklam yoktur. Dosyalarınız telefonunuzda işlenir, hiçbir su
 ```
 - **App-Symbol:** `store/icon-512.png` (512×512, RGB, ≤1 MB)
 - **Vorstellungsgrafik:** `store/feature-1024x500.png`
-- **Screenshots für Telefon:** `store/screenshots/phone-*.png` (1080×1920; 6 adet)
+- **Screenshots für Telefon:** `store/screenshots/phone-*.png` (1080×1920; 8 adet)
 - **7"-Tablet:** `store/screenshots/tablet7-*.png` (1200×1920) · **10"-Tablet:** `store/screenshots/tablet10-*.png` (1600×2560)
 - Ekran görüntüleri yeniden gerekirse: Actions → **Mağaza ekran görüntüleri** → Run workflow → artifact `store-shots`
   (örnek belgeler kurgusal: `store/make_samples.py`; çekim betiği `store/shoot.py`).
