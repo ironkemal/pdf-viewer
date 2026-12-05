@@ -5,6 +5,17 @@ name: Mağaza ekran görüntüleri
 # "Tüm dosyalara erişim" beyanı için demo videosunu çeker → "store-shots" artifact'i.
 on:
   workflow_dispatch:
+    inputs:
+      variant:
+        description: Derleme türü
+        type: choice
+        options: [debug, release]
+        default: debug
+      senaryo:
+        description: "magaza: ekran görüntüleri; r8: küçültülmüş derlemeyi sınayan duman testi"
+        type: choice
+        options: [magaza, r8]
+        default: magaza
 
 jobs:
   shots:
@@ -25,8 +36,18 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: APK derle (debug)
-        run: ./gradlew --no-daemon assembleDebug
+      # release: anahtar verilmediği için debug anahtarıyla imzalanır (yalnız emülatör için).
+      - name: APK derle
+        run: |
+          V="${{ inputs.variant }}"
+          ./gradlew --no-daemon "assemble${V^}"
+          if [ "${{ inputs.senaryo }}" = "r8" ]; then
+            echo "SCRIPT=store/r8_test.py" >> "$GITHUB_ENV"
+            pip install pypdf pillow
+          else
+            echo "SCRIPT=store/shoot.py" >> "$GITHUB_ENV"
+          fi
+          echo "APK=app/build/outputs/apk/$V/app-$V.apk" >> "$GITHUB_ENV"
 
       - name: KVM aç
         run: |
@@ -44,10 +65,10 @@ jobs:
           disable-animations: true
           disk-size: 4096M
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          script: python3 store/shoot.py app/build/outputs/apk/debug/app-debug.apk
+          script: python3 "$SCRIPT" "$APK"
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: store-shots
+          name: ${{ inputs.senaryo == 'r8' && format('r8-test-{0}', inputs.variant) || 'store-shots' }}
           path: store/out/
