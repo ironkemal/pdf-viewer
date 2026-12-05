@@ -185,6 +185,22 @@
     });
   }
 
+  // Word madde işaretleri Symbol/Wingdings yazı tiplerinin özel kodlarıyla (U+F0xx) yazılır; bu fontlar
+  // Android'de olmadığı için kutu (▯) çıkıyordu → aynı görünen standart karakterlere çevir.
+  var BULLETS = { "\uf0b7": "•", "\uf0a7": "▪", "\uf0a8": "◻", "\uf0d8": "➢", "\uf0fc": "✓", "\uf076": "❖",
+                  "\uf06c": "●", "\uf06e": "■", "\uf075": "◆", "\uf0e0": "→", "\uf02d": "–" };
+  function fixBullets() {
+    Array.prototype.forEach.call(document.styleSheets, function (sheet) {
+      var rules; try { rules = sheet.cssRules; } catch (e) { return; }
+      Array.prototype.forEach.call(rules, function (r) {
+        var c = r.style && r.style.content;
+        if (!c || !/[\uf000-\uf0ff]/.test(c)) return;
+        r.style.content = c.replace(/[\uf000-\uf0ff]/g, function (ch) { return BULLETS[ch] || "•"; });
+        r.style.fontFamily = "sans-serif";
+      });
+    });
+  }
+
   function showWord(buf) {
     return Promise.all([loadScript("jszip.min.js")]).then(function () {
       return loadScript("docx-preview.min.js");
@@ -198,6 +214,7 @@
     }).then(function () {
       document.body.className = "word";
       try { demoteRunDefaults(); } catch (e) { console.warn("stil", e); }
+      try { fixBullets(); } catch (e) { console.warn("madde", e); }
       return Promise.all([document.fonts ? document.fonts.ready : null, waitImages()]);
     }).then(function () {
       try { paginate(); } catch (e) { console.warn("sayfalama", e); }
