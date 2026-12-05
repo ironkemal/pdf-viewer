@@ -6,4 +6,5 @@
         <item name="android:windowBackground">@color/bg</item>
     </style>
     <color name="bg">#FFF7F7FA</color>
+    <color name="splash_bg">#FF070B1F</color>
 </resources>

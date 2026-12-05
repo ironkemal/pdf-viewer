@@ -59,6 +59,7 @@ import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -128,6 +129,7 @@ fun HomeScreen(request: androidx.compose.runtime.MutableState<com.ironkemal.caki
         if (refreshing) { refresh++; kotlinx.coroutines.delay(600); refreshing = false }
     }
     LaunchedEffect(tab) { selection.clear() }
+    var about by rememberSaveable { mutableStateOf(false) }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -277,6 +279,11 @@ fun HomeScreen(request: androidx.compose.runtime.MutableState<com.ironkemal.caki
                                     text = { Text("Varsayılan uygulama yap") },
                                     onClick = { topMenu = false; defaultsDialog = true },
                                 )
+                                DropdownMenuItem(
+                                    text = { Text("Hakkında") },
+                                    leadingIcon = { Icon(Icons.Default.Info, null) },
+                                    onClick = { topMenu = false; about = true },
+                                )
                                 // Google Play: gizlilik politikasına uygulamanın içinden de ulaşılabilmeli.
                                 DropdownMenuItem(
                                     text = { Text("Gizlilik politikası") },
@@ -342,6 +349,7 @@ fun HomeScreen(request: androidx.compose.runtime.MutableState<com.ironkemal.caki
     BackHandler(enabled = selection.active) { selection.clear() }
     FileActionsDialogs(actions)
     if (defaultsDialog) DefaultAppsDialog { defaultsDialog = false }
+    if (about) AboutDialog { about = false }
 }
 
 @Composable

@@ -5,7 +5,12 @@ elle çizim/imza, resim ekleme), Word (docx), Excel/CSV, metin, resim (kırp/çi
 video/ses, ZIP. Her dosyada: paylaş, yazdır, yeniden adlandır, sil, kopyasını kaydet, başka uygulamayla aç.
 
 - Görünen ad `AppInfo.NAME` ("Infinity File"); paket adı `com.ironkemal.caki` güncellemeler bozulmasın diye değişmedi.
-  Simge: `res/drawable/ic_launcher_{bg,fg,mono}.xml` (mor-mavi degrade, belge + turuncu sonsuzluk işareti).
+  Simge: `res/drawable/ic_launcher_{bg,fg,mono}.xml` (lacivert degrade, beyaz belge + InfinityMade şerit işareti).
+- Marka: uygulama InfinityMade'in (infinitymade.de, ayrı repo `ironkemal/infinitymade-company` — yalnızca okunur,
+  oraya değişiklik yapılmaz) ürünü. `ui/Brand.kt`: `BrandSplash` (soğuk açılışta ~1,8 sn, dokununca geçilir),
+  `AboutDialog` (ana ekran ⋮ → Hakkında; site + e-posta düğmeli tanıtım kartı), `InfinityMadeLockup`
+  ("Infinity" + işaret + "ade"). İşaret `res/drawable/ic_infinitymade_mark.xml`: sitedeki `#im-p` yolu ve
+  iplik katmanları birebir (koordinatlar viewBox 120 236 708 502'den kaydırıldı). Şirket bilgileri `AppInfo.COMPANY_*`.
 - Yıldızlar: `Favorites.kt` (SharedPreferences, anahtar = dosya yolu ya da content:// adresi); listelerde
   yıldızlılar en üstte, "★ Yıldızlı" kategorisi.
 - Son açılanlar: başka uygulamalardan geçici izinle gelen (kalıcı izin verilmeyen) content:// dosyaların
