@@ -192,7 +192,13 @@ def main():
     sh("appops", "set", "--uid", PKG, "MANAGE_EXTERNAL_STORAGE", "allow")
     # Örnek dosyalar
     for f in sorted((ROOT / "samples").iterdir()):
-        adb("push", str(f), f"{DL}/{f.name}")
+        # Açılışın hemen ardından paylaşılan depolama kısa süre bağlantıyı koparabiliyor → yeniden dene.
+        for deneme in range(6):
+            if subprocess.run(["adb", "push", str(f), f"{DL}/{f.name}"]).returncode == 0:
+                break
+            time.sleep(10)
+        else:
+            raise SystemExit(f"kopyalanamadı: {f.name}")
     sh("content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary")
     time.sleep(5)
     demo_bar()
