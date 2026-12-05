@@ -197,3 +197,10 @@ Yeni tasarım ve simge.
   emülatöründe; API 34'ün eski WebView'ında PDF araç çubuğu dağılıyordu.
 - 05.12.2026: kasımdaki ayrı dallar birleştirildi (4 Kasım kodundan açılıp hiç birleştirilmemişlerdi); yeni izinler, mağaza metni, simge
   ve gizlilik sayfası güncellendi. `filesDir` bulut yedeğinden çıkarıldı.
+- 05.12.2026: **1.0.39 incelemeye gönderildi** (7 değişiklik: üretim sürümü tam roll-out, açıklama, simge, öne çıkan görsel,
+  telefon 8 + tablet 2+2 görüntü). Görülenler: yeni izin donanımı zorunlu sayılırsa sürüm önizlemesinde "<n> Geräte … nicht mehr
+  unterstützt" çıkar → manifestte `uses-feature required="false"`. Taslakta paket değiştirilirse **Release-Name** ilk paketin adında
+  kalır (elle düzelt). Zararsız uyarı: "vergrößert die … APK(s) deutlich". Konsolda açık konu: "DEX-Codeoptimierung unter
+  Grenzwert" (R8 kapalı; süre Şubat 2027). Telefon görüntüleri asset kütüphanesine tek tek yüklenirse sıra korunur.
+- Sürüm sonrası: dahili ad ve versionCode CI çalıştırma numarasıdır; yeni sürümde uygulama açılışta güncelleme ekranını gösterir.
+
