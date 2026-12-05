@@ -13,6 +13,9 @@
 
     <!-- Ses kaydedici -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- İzinlerden türeyen donanım şartları Play'de cihaz eliyordu; hepsi isteğe bağlı. -->
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <uses-feature android:name="android.hardware.fingerprint" android:required="false" />
 
     <queries>
         <!-- Sesli okuma (TextToSpeech) motorunu bulabilmek için -->
