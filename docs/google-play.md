@@ -177,3 +177,5 @@ Hesap gerekmez, reklam yoktur. Dosyalarınız telefonunuzda işlenir, hiçbir su
   Veröffentlichung kapalı. Ön kontroller temiz; konsol durumu "Deine Änderungen werden jetzt überprüft". Gönderme
   düğmesi artık "<n> Änderungen zur Überprüfung einreichen" adını taşıyor. Yeni sorular §3, §4, §5, §7'ye işlendi.
   Otomatik koruma (yükleyici kontrolü) ve katalog erişimi varsayılanda bırakıldı. Uygulamaya gizlilik menüsü eklendi.
+- 05.12.2026: yalnız telefon + 7" + 10" ekran görüntüleri değiştirildi ve incelemeye gönderildi (3 değişiklik). Çekim Android 16 (API 36)
+  emülatöründe; API 34'ün eski WebView'ında PDF araç çubuğu dağılıyordu.
