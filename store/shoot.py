@@ -164,6 +164,7 @@ def series(prefix, full=True):
 
 
 def main():
+    sh("settings", "put", "global", "hide_error_dialogs", "1")  # "System UI isn't responding" görüntüye binmesin
     adb("install", "-r", "-g", APK)
     sh("appops", "set", "--uid", PKG, "MANAGE_EXTERNAL_STORAGE", "allow")
     # Örnek dosyalar
