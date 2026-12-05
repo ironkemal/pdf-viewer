@@ -46,6 +46,11 @@ video/ses, ZIP. Her dosyada: paylaş, yazdır, yeniden adlandır, sil, kopyasın
   `cacheDir/textindex`), uygulama kilidi (`AppLock.kt` + `ui/LockGate.kt`, androidx.biometric; aktiviteler
   FragmentActivity), gizli kasa (`Vault.kt`: Keystore AES-GCM, 1 MB'lık parçalar, `filesDir/vault`), ses kaydedici
   (`ui/RecorderScreen.kt`). Uygulama simgesi kısayolları `res/xml/shortcuts.xml` → `MainActivity` aksiyonları.
+- Arayüz: Apple tarzı sade tasarım (infinitymade/skills → `premium-arayuz`). Renk/yazı/köşe jetonları
+  `ui/Theme.kt` (`App.colors.*`, Material You dinamik renk kapalı, tek vurgu #007AFF), ortak parçalar
+  `ui/Components.kt` (GroupedRow, IconTile, SegmentedControl, SearchField, EmptyState, PrimaryButton…).
+  Ekran kodunda sabit renk yazma. Web tarafı (`caki.css`, `doc.html`) aynı renkleri kullanır.
+  SDK'sız derleme/ekran görüntüsü: skill'deki Compose Desktop yöntemi.
 - Marka/reklam alanı kullanıcı tarafından başka oturumda eklenecek.
 
 ## Yapı

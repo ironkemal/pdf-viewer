@@ -6,21 +6,23 @@
 <title>Belge</title>
 <style>
   :root { color-scheme: light; }
-  body { margin: 0; padding: 16px; font-family: Roboto, "Noto Sans", sans-serif; color: #1b1b1f; background: #fff;
-         line-height: 1.45; overflow-wrap: anywhere; }
+  body { margin: 0; padding: 16px 20px; font-family: -apple-system, Roboto, "Noto Sans", sans-serif; color: #000; background: #fff;
+         line-height: 1.5; letter-spacing: -0.1px; overflow-wrap: anywhere; }
   #doc img { max-width: 100%; height: auto; }
   #doc table { border-collapse: collapse; margin: 8px 0; }
-  #doc td, #doc th { border: 1px solid #c8c8d0; padding: 4px 6px; vertical-align: top; }
+  #doc td, #doc th { border: 0.5px solid #d1d1d6; padding: 4px 6px; vertical-align: top; }
   .sheet { overflow: auto; }
   .sheet table td { white-space: nowrap; font-size: 13px; }
   pre { white-space: pre-wrap; font-family: "Roboto Mono", monospace; font-size: 13px; margin: 0; }
   .tabs { position: sticky; top: 0; z-index: 2; display: flex; gap: 6px; overflow-x: auto; padding: 8px 16px;
-          margin: -16px -16px 12px; background: #eef1f8; border-bottom: 1px solid #d8dce8; }
-  .tabs button { flex: none; border: 0; border-radius: 16px; padding: 6px 14px; background: #fff; color: #1b1b1f; font-size: 14px; }
-  .tabs button.on { background: #2b4c7e; color: #fff; }
-  .msg { color: #555; padding: 24px 0; text-align: center; }
-  .err { color: #b3261e; }
-  .note { font-size: 12px; color: #666; margin-bottom: 8px; }
+          margin: -16px -20px 12px; background: rgb(249 249 249 / 0.9); -webkit-backdrop-filter: saturate(180%) blur(20px);
+          backdrop-filter: saturate(180%) blur(20px); border-bottom: 0.5px solid rgb(60 60 67 / 0.29); }
+  .tabs button { flex: none; border: 0; border-radius: 999px; padding: 7px 14px; background: rgb(118 118 128 / 0.12); color: #000;
+                 font: 500 14px/1 -apple-system, Roboto, sans-serif; }
+  .tabs button.on { background: #007aff; color: #fff; }
+  .msg { color: rgb(60 60 67 / 0.6); padding: 24px 0; text-align: center; }
+  .err { color: #ff3b30; }
+  .note { font-size: 12px; color: rgb(60 60 67 / 0.6); margin-bottom: 8px; }
   /* --- Word: sayfa sayfa birebir görünüm (docx-preview) --- */
   @font-face { font-family: "Calibri"; src: url(fonts/Carlito-Regular.woff2) format("woff2"); }
   @font-face { font-family: "Calibri"; font-weight: bold; src: url(fonts/Carlito-Bold.woff2) format("woff2"); }
