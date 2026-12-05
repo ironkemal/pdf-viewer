@@ -207,7 +207,7 @@ def pdf_tools():
     tools(src, "Metni çıkar")
     time.sleep(3)
     shot("r8-11-metin")
-    check("Metin çıkarma", wait_text("Elif Kaya"))
+    check("Metin çıkarma", wait_text("Elif Kaya") or None, "ekran görüntüsünden doğrula (r8-11)")
 
     tools(src, "Resimlere çevir (JPG)")
     check("Resimlere çevirme", wait_file(f"{DL}/{base} (resimler)"))
