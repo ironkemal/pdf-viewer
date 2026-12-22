@@ -135,14 +135,14 @@ def main():
     check("ikinci sayfa var", "Sayfa 2" in s)
     tap(["Özgün metin"])
     shot("ceviri-pdf-4-ozgun")
-    check("özgün metin; bölünmüş sözcük birleşti", "Verordnung" in text())
+    check("özgün metin; paragraf birleşti", "Verordnung geprüft wurde. Bitte reichen Sie die fehlenden Unterlagen bis spätestens zum 15. Januar" in text())
     tap(["PDF olarak kaydet"])
     time.sleep(6)
     shot("ceviri-pdf-5-kaydet")
     tap(["SAVE", "Save"])
     time.sleep(25)
     shot("ceviri-pdf-6-kaydedildi")
-    found = sh("find", "/sdcard", "-name", "'Brief*rk*e*.pdf'").strip().splitlines()
+    found = sh("find", "/sdcard/", "-name", "'Brief*rk*e*.pdf'").strip().splitlines()
     check("PDF kaydedildi", bool(found), str(found))
     if found:
         out = OUT / "Brief-ceviri.pdf"

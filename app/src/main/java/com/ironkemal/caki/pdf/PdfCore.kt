@@ -262,6 +262,7 @@ object PdfCore {
     fun extractPages(file: File): List<String> = load(file).use { doc ->
         val st = com.tom_roush.pdfbox.text.PDFTextStripper()
         st.paragraphStart = "\n"
+        st.dropThreshold = 3.5f // varsayılan 2.5, 1,5 satır aralıklı mektupta her satırı paragraf sayıyor
         (1..doc.numberOfPages).map { n ->
             st.startPage = n
             st.endPage = n

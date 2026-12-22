@@ -19,20 +19,22 @@ object TextFlow {
         val out = ArrayList<String>()
         val cur = StringBuilder()
         var prev = ""
+        var gap = false
         fun flush() {
             if (cur.isNotEmpty()) out += cur.toString()
             cur.clear()
         }
         for (ln in lines) {
+            if (ln.isEmpty()) { gap = true; continue }
             when {
-                ln.isEmpty() -> flush()
                 cur.isEmpty() -> cur.append(ln)
                 isHyphenated(prev, ln) -> { cur.setLength(cur.length - 1); cur.append(ln) }
-                prev.length < full || bullet.matches(ln) ||
+                gap || prev.length < full || bullet.matches(ln) ||
                     (numbered.matches(ln) && prev.last() in ".:;!?") -> { flush(); cur.append(ln) }
                 else -> cur.append(' ').append(ln)
             }
             prev = ln
+            gap = false
         }
         flush()
         return out

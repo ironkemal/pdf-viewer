@@ -34,6 +34,10 @@ class TextFlowTest {
     }
 
     @Test
+    fun hyphenatedWordJoinsAcrossGap() =
+        assertEquals(listOf("nach der Verordnung geprüft"), TextFlow.paragraphs("nach der Verord-\n\nnung geprüft", reflow = true))
+
+    @Test
     fun wordParagraphsStayAsTheyAre() =
         assertEquals(listOf("Bir", "İki"), TextFlow.paragraphs("Bir\n\n  İki \n", reflow = false))
 

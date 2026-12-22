@@ -15,7 +15,11 @@ import com.google.android.play.core.install.model.UpdateAvailability
 class AppUpdate(activity: FragmentActivity) {
     private val manager = AppUpdateManagerFactory.create(activity)
     private val launcher = activity.registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { }
-    private var offered = false
+
+    private companion object {
+        /** Uygulama açık kaldıkça bir kez sorulur (her dosya açılışında değil). */
+        var offered = false
+    }
 
     /** onResume'da çağrılır. Kullanıcı vazgeçerse aynı açılışta tekrar sorulmaz. */
     fun check() {

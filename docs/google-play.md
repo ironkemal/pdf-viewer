@@ -10,9 +10,9 @@ Uygulama değişirse (yeni izin, internet, hesap, reklam…) önce bu dosyayı v
 | Hesap / giriş | Yok. Her özellik girişsiz çalışır. |
 | Reklam | Yok. Reklam SDK'sı yok. `AD_ID` izni yok. |
 | Sunucu / internet | Uygulamanın kendi sunucusu yok, kendi kodu internete çıkmaz (WebView'da `appassets.androidplatform.net` dışı istekler engelli). Birleşik manifestte `INTERNET`, `ACCESS_NETWORK_STATE` var: **ML Kit** (belge tarayıcı, metin tanıma, kod okuyucu; Google Play hizmetleri) ve onun `datatransport` telemetrisi getiriyor. Play In-App Updates güncelleme kontrolünü Play uygulaması üzerinden yapar. |
-| ML Kit'in Google'a gönderdiği | Google'ın açıklaması (developers.google.com/ml-kit/android-data-disclosure): cihaz bilgisi, paket adı/sürüm, cihaz/kurulum kimlikleri, performans ölçümleri, API ayarları, hata kodları — **tanılama ve kullanım analizi** için; HTTPS ile şifreli; üçüncü taraflara aktarılmaz. Belge görüntülerinin gönderildiğine dair bir ifade yok. |
+| ML Kit'in Google'a gönderdiği | Google'ın açıklaması (developers.google.com/ml-kit/android-data-disclosure): cihaz bilgisi, paket adı/sürüm, cihaz/kurulum kimlikleri, performans ölçümleri, API ayarları, hata kodları — **tanılama ve kullanım analizi** için; HTTPS ile şifreli; üçüncü taraflara aktarılmaz. Belge görüntülerinin gönderildiğine dair bir ifade yok. **Çeviri** (22.12.2026, çeviri içeren ilk sürümden itibaren): ayrıca seçilen kaynak/hedef dil ve tanınan dil; Firebase remote config + installations kimliği. Dil paketleri Google'dan iner; belge metni gönderilmez. Datensicherheit cevapları (Diagnosedaten, Leistungsdaten, IDs) aynı kalır. |
 | Dosyalar | Yalnız cihazda işlenir (pdf.js, mammoth, SheetJS, pdf-lib yerel varlık). Paylaş/yazdır yalnız kullanıcı seçince sistem paylaşım menüsü üzerinden. |
-| İzinler | `MANAGE_EXTERNAL_STORAGE` (dosya yöneticisi: listele, klasörde gez, yeniden adlandır, sil, yerine kaydet — **isteğe bağlı**, izinsiz de dosya seçici/başka uygulamadan açma çalışır), `READ_EXTERNAL_STORAGE` (≤API 32), `WRITE_EXTERNAL_STORAGE` (≤API 29), `INTERNET` + `ACCESS_NETWORK_STATE` (ML Kit), `RECORD_AUDIO` (ses kaydedici; kayıt cihazda kalır → Datensicherheit'te "erhoben" sayılmaz), `USE_BIOMETRIC`/`USE_FINGERPRINT` (uygulama kilidi, kasa). Konum, kamera (tarayıcı ve QR okuyucu Play hizmetlerinin kendi ekranı), kişiler, bildirim, ön plan hizmeti **yok**. (05.12.2026, birleşik APK'dan) |
+| İzinler | `MANAGE_EXTERNAL_STORAGE` (dosya yöneticisi: listele, klasörde gez, yeniden adlandır, sil, yerine kaydet — **isteğe bağlı**, izinsiz de dosya seçici/başka uygulamadan açma çalışır), `READ_EXTERNAL_STORAGE` (≤API 32), `WRITE_EXTERNAL_STORAGE` (≤API 29), `INTERNET` + `ACCESS_NETWORK_STATE` (ML Kit; çeviri dil paketlerini indirmek), `RECORD_AUDIO` (ses kaydedici; kayıt cihazda kalır → Datensicherheit'te "erhoben" sayılmaz), `USE_BIOMETRIC`/`USE_FINGERPRINT` (uygulama kilidi, kasa). Konum, kamera (tarayıcı ve QR okuyucu Play hizmetlerinin kendi ekranı), kişiler, bildirim, ön plan hizmeti **yok**. (05.12.2026, birleşik APK'dan) |
 | Kullanıcı içeriği / iletişim | Yok (kullanıcılar arası paylaşım, sohbet, yorum yok). |
 | Hedef API | compileSdk/targetSdk **36** (Ağustos 2026'dan beri zorunlu), minSdk 26. |
 | Dil | Uygulama arayüzü yalnız **Türkçe** → mağaza sayfası tr-TR. |
@@ -146,6 +146,7 @@ PDF araçları
 • Birleştirme, ayırma, sayfa sıralama, küçültme, JPG'ye çevirme
 • Filigran, sayfa numarası, şifre koyma / kaldırma
 • Taranmış sayfalarda metin tanıma (OCR), sesli okuma, gece modu, yer imleri
+• Belge çevirisi: Almanca, İngilizce ve 50'den fazla dil. Çeviriyi Google Translate sağlar (cloud.google.com/translate); telefonunuzda yapılır, belgeniz gönderilmez
 
 Dosya yönetimi
 • Tüm belgeler türlerine göre listelenir; arama ve sıralama
@@ -183,6 +184,12 @@ Yeni tasarım ve simge.
 • Yeni sürüm çıkınca açılışta güncelleme uyarısı
 ```
 
+   Çeviri içeren sürüm için:
+```
+• Belge çevirisi: PDF, Word, metin ve resimleri Türkçeye ya da 50'den fazla dile çevirin (telefonunuzda, belge gönderilmeden)
+• Yeni sürüm uyarısı artık "Birlikte aç" ile açılan dosyalarda da çıkar
+• Daha küçük ve hızlı uygulama
+```
 3. **Release als Vorschau ansehen und bestätigen** → hata yoksa kaydet.
 4. **Veröffentlichungen – Übersicht** → **App zur Überprüfung senden** ⚠️ (gönderim geri çekilemez; inceleme genelde birkaç gün,
    yeni uygulamada 7 güne kadar). Verwaltete Veröffentlichung kapalı → onaydan sonra otomatik yayın.

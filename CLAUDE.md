@@ -34,6 +34,12 @@ video/ses, ZIP. Her dosyada: paylaş, yazdır, yeniden adlandır, sil, kopyasın
   küçük resim), `Ocr.kt` (ML Kit play-services text-recognition; taranmış sayfalara görünmez metin katmanı),
   `PdfToolsActivity` (araç listesi + sonuç penceresi), `PdfOrganizer` (küçük resim ızgarası). Sonuçlar özgün dosyanın
   yanına "ad (numaralı).pdf" gibi yeni dosya olarak kaydedilir (`PdfFiles.saveNew/saveMany`).
+- Çeviri (`translate/`): PDF, Word, metin ve resimde ⋮ → "Google ile çevir" (PDF araçlarında da). `Translate.kt` ML Kit
+  `translate` + `language-id`, cihaz içinde; dil paketi (~30 MB) ilk kullanımda sorularak iner, İngilizce dışı çiftler İngilizceden
+  geçer. `TextFlow.kt` kırık satırları paragrafa toplar (birim testli), `TranslateSource.kt` metni alır (taranmış sayfada OCR, yalnız
+  Latin), `TranslatePdf.kt` sonucu Android metin düzeniyle PDF yapar. Google kuralı: çevirinin yanında değiştirilmemiş
+  "powered by Google Translate" logosu (`drawable-*/google_translate_*`), düğme adı "Google ile çevir", garanti reddi metni → kaldırma.
+  Test: "Mağaza ekran görüntüleri" workflow'u, `senaryo=ceviri` (`store/translate_test.py`; emülatörde OCR çalışmaz).
 - Çöp kutusu (`Trash.kt`, `ui/TrashScreen.kt`): silinenler `<bellek>/.InfinityFile-CopKutusu/<id>/` altına taşınır,
   30 gün sonra açılışta silinir. Yolu bilinmeyen/yazılamayan dosyalar kalıcı silinir. Tüm "Sil"ler `Trash.deleteOrTrash`.
 - PDF okuma (`web/caki.js` → `caki.reader`): gece modu (CSS filtre), yer imleri (localStorage, belge parmak izine göre),
@@ -136,5 +142,5 @@ video/ses, ZIP. Her dosyada: paylaş, yazdır, yeniden adlandır, sil, kopyasın
   Listede dal varsa Kemal'e söyle ve birleştirmeden yayın/ekran görüntüsü yapma. (Kasım 2026'da ayrı oturumların işleri
   dallarda kaldı; Play'e eski sürüm gitti.)
 - Yayın dalı `claude/pdf-file-viewer-app-0is94a`; oturum sonunda iş bu dala birleştirilir.
-- Uygulama içi güncelleme uyarısı `AppUpdate.kt` (Play In-App Updates, IMMEDIATE; yalnız Play'den kurulumda çalışır).
+- Uygulama içi güncelleme uyarısı `AppUpdate.kt` (ana ekran + `ViewerActivity`; Play In-App Updates, IMMEDIATE; yalnız Play'den kurulumda çalışır).
 

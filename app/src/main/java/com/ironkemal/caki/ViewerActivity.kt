@@ -69,11 +69,20 @@ class ViewerActivity : FragmentActivity() {
         }
     }
 
+    // Uygulamayı hep "Birlikte aç" ile kullanan ana ekranı hiç görmez; güncelleme burada da sorulur.
+    private var update: AppUpdate? = null
+
+    override fun onResume() {
+        super.onResume()
+        update?.check()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (DefaultApps.isProbe(this, intent)) {
             DefaultApps.onProbeOpened(this, intent); finish(); return
         }
+        update = AppUpdate(this)
         enableEdgeToEdge()
         AppLock.init(this)
         Favorites.load(this)
