@@ -121,6 +121,8 @@ jobs:
 
       # Telefondan kolay indirmek için: her başarılı derleme "Çakı (son sürüm)" yayınını günceller.
       - name: Yayını güncelle
+        # Yalnız yayın dalından: yan dal derlemesi "son sürüm"ü ezmesin.
+        if: github.ref == 'refs/heads/claude/pdf-file-viewer-app-0is94a'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
