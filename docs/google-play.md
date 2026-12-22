@@ -208,5 +208,9 @@ Yeni tasarım ve simge.
   unterstützt" çıkar → manifestte `uses-feature required="false"`. Taslakta paket değiştirilirse **Release-Name** ilk paketin adında
   kalır (elle düzelt). Zararsız uyarı: "vergrößert die … APK(s) deutlich". Konsolda açık konu: "DEX-Codeoptimierung unter
   Grenzwert" (R8 kapalı; süre Şubat 2027). Telefon görüntüleri asset kütüphanesine tek tek yüklenirse sıra korunur.
+- 22.12.2026: **1.0.44 incelemeye gönderildi** (2 değişiklik: üretim sürümü %100, tam açıklama). Belge çevirisi + R8 + "Birlikte aç"ta
+  güncelleme uyarısı. Desteklenen cihaz kaybı 0; yeni kurulum 21,2 MB (−4,13). Tek uyarı: debug sembolü (zararsız). Görülenler: mağaza metni
+  `…/store-listings/default/edit` (Weiter → Speichern; KI-Assets "nicht kennzeichnen" seçili gelir), üretim `…/tracks/production`.
+  Açık: Word "PDF olarak kaydet" emülatörde takılıyor (eski sorun); küçültülmüş sürümde tarama, OCR ve QR gerçek telefonda denenmedi.
 - Sürüm sonrası: dahili ad ve versionCode CI çalıştırma numarasıdır; yeni sürümde uygulama açılışta güncelleme ekranını gösterir.
 
