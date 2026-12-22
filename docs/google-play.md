@@ -188,7 +188,6 @@ Yeni tasarım ve simge.
 ```
 • Belge çevirisi: PDF, Word, metin ve resimleri Türkçeye ya da 50'den fazla dile çevirin (telefonunuzda, belge gönderilmeden)
 • Yeni sürüm uyarısı artık "Birlikte aç" ile açılan dosyalarda da çıkar
-• Daha küçük ve hızlı uygulama
 ```
 3. **Release als Vorschau ansehen und bestätigen** → hata yoksa kaydet.
 4. **Veröffentlichungen – Übersicht** → **App zur Überprüfung senden** ⚠️ (gönderim geri çekilemez; inceleme genelde birkaç gün,
