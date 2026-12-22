@@ -94,6 +94,37 @@ jobs:
             echo "::warning::AAB Play yükleme anahtarıyla imzalı DEĞİL (CAKI_KEYSTORE_B64 secret'ı eksik). Bu AAB Play'e yüklenmemeli."
           fi
 
+      # Play'in çökme raporlarını geri çevirebilmesi için R8 eşleme dosyası AAB'nin içinde olmalı.
+      - name: R8 eşleme dosyasını doğrula
+        run: |
+          MAP=BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map
+          unzip -l "$AAB" "$MAP"
+          unzip -p "$AAB" "$MAP" | grep -m3 -E "^com\.ironkemal\.caki.* -> " 
+          cp app/build/outputs/mapping/release/mapping.txt mapping.txt
+
+      # Yeni derleme ile yayındaki son sürümün (apk-son) boyutları.
+      - name: Boyut raporu
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/onceki
+          gh release download apk-son --dir /tmp/onceki || true
+          python3 - "$AAB" <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import glob, os, sys, zipfile
+          def olc(p):
+              z = zipfile.ZipFile(p).infolist()
+              dex = [i for i in z if i.filename.endswith(".dex")]
+              res = [i for i in z if "/res/" in "/" + i.filename or i.filename.endswith(("resources.arsc", "resources.pb"))]
+              return (os.path.getsize(p), sum(i.file_size for i in dex), sum(i.compress_size for i in dex),
+                      sum(i.compress_size for i in res))
+          print("| dosya | toplam | dex (açık) | dex (sıkışık) | kaynaklar (sıkışık) |")
+          print("|---|---|---|---|---|")
+          rows = [("önceki " + os.path.basename(p), p) for p in sorted(glob.glob("/tmp/onceki/*"))]
+          rows += [("yeni InfinityFile.apk", "InfinityFile.apk"), ("yeni " + sys.argv[1], sys.argv[1])]
+          for ad, p in rows:
+              print("| " + ad + " | " + " | ".join(f"{v / 1048576:.2f} MB" for v in olc(p)) + " |")
+          PY
+
       # Görüntüleyicilerin çalışması için şart olan dosyalar APK'da mı? (bir kez .gitignore yüzünden eksik kaldı)
       - name: APK içeriğini doğrula
         run: |
@@ -118,6 +149,11 @@ jobs:
         with:
           name: InfinityFile-aab
           path: ${{ env.AAB }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: InfinityFile-mapping
+          path: mapping.txt
 
       # Telefondan kolay indirmek için: her başarılı derleme "Çakı (son sürüm)" yayınını günceller.
       - name: Yayını güncelle

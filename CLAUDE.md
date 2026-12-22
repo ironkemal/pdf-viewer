@@ -127,6 +127,12 @@ video/ses, ZIP. Her dosyada: paylaş, yazdır, yeniden adlandır, sil, kopyasın
 - Manifestte `*/*` VIEW filtresi kaldırıldı: APK kurulumunda da Çakı öneriliyordu. Açık MIME listesi kullanılıyor.
 - İmza anahtarını (keystore + şifre) repoya commit'lemek oturumun güvenlik denetimince engellendi.
 
+## R8 (küçültme)
+- Release derlemesi minify + resource shrink; kurallar `app/proguard-rules.pro`. Yansımayla/adla çağrılan yeni kod ya da
+  kütüphane eklenince buraya kural yaz. Eşleme dosyası AAB'ye girer (CI denetler); `apk-son` yalnız yayın dalından güncellenir.
+- Küçültülmüş derlemeyi sınama: "Mağaza ekran görüntüleri" workflow'u, `variant=release`, `senaryo=r8` (`store/r8_test.py`).
+  Emülatör ML Kit modüllerini indiremiyor: tarama, OCR ve QR gerçek telefonda denenir.
+
 ## Google Play (2026-12)
 - Tüm Play Console cevapları, mağaza metinleri ve yayın akışı: `docs/google-play.md`. Konsolda yayın için ajana verilecek görev: `docs/MASTER-PROMPT.md`.
 - Hedef API 36 (AGP 8.11.1, Gradle 8.14.3). CI her derlemede `InfinityFile-1.0.<N>.aab` üretir (`apk-son` sürümü).
