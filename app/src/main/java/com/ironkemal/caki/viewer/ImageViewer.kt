@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.PhotoSizeSelectLarge
 import androidx.compose.material.icons.filled.TextSnippet
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.RotateLeft
 import androidx.compose.material.icons.filled.RotateRight
 import androidx.compose.material.icons.filled.Save
@@ -310,6 +311,14 @@ fun ImageViewer(doc: Doc, onBack: () -> Unit, onDocChanged: (Doc) -> Unit, onDel
                     flatten()
                     val b = bitmap ?: return@run
                     ocrText = com.ironkemal.caki.pdf.Ocr.recognize(b)
+                }
+            }
+            MenuItem("Google ile çevir", Icons.Default.Translate) {
+                close()
+                controller.run("Açılamadı") {
+                    val f = currentFile()
+                    ctx.startActivity(com.ironkemal.caki.translate.TranslateActivity.intent(
+                        ctx, doc, com.ironkemal.caki.FileKind.IMAGE, f.takeIf { edited }))
                 }
             }
             MenuItem("Boyutlandır / küçült", Icons.Default.PhotoSizeSelectLarge) { close(); resizing = true }

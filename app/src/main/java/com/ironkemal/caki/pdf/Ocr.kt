@@ -42,7 +42,7 @@ object Ocr {
      * @return sayfa → satırlar (punto, sol üst kökenli) ve düz metin
      */
     suspend fun recognizePdf(
-        src: File, onProgress: (Int, Int) -> Unit,
+        src: File, onPageText: (Int, String) -> Unit = { _, _ -> }, onProgress: (Int, Int) -> Unit,
     ): Pair<Map<Int, List<OcrLine>>, String> = withContext(Dispatchers.IO) {
         val sizes = PdfCore.visibleSizes(src)
         val hasText = PdfCore.pagesWithText(src)
@@ -71,6 +71,7 @@ object Ocr {
                         }
                         result[i] = lines
                         val txt = toPlain(t)
+                        onPageText(i, txt)
                         if (txt.isNotEmpty()) plain.append("— Sayfa ${i + 1} —\n").append(txt).append("\n\n")
                     }
                 }
@@ -81,7 +82,7 @@ object Ocr {
 
     /** Taranmış PDF'i aranabilir/seçilebilir hale getirir. Tanınan sayfa sayısını ve metni döndürür. */
     suspend fun makeSearchable(context: Context, src: File, out: File, onProgress: (Int, Int) -> Unit): Pair<Int, String> {
-        val (lines, plain) = recognizePdf(src, onProgress)
+        val (lines, plain) = recognizePdf(src, onProgress = onProgress)
         val pages = lines.count { it.value.isNotEmpty() }
         if (pages > 0) withContext(Dispatchers.IO) { PdfCore.addTextLayer(src, out, lines, PdfAndroid.font(context)) }
         return pages to plain

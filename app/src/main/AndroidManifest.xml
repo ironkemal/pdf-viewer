@@ -11,6 +11,10 @@
         android:maxSdkVersion="29"
         tools:ignore="ScopedStorage" />
 
+    <!-- Çeviri dil paketleri (ML Kit; kütüphaneler zaten ekliyor) -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
     <!-- Ses kaydedici -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- İzinlerden türeyen donanım şartları Play'de cihaz eliyordu; hepsi isteğe bağlı. -->
@@ -63,6 +67,13 @@
             android:name=".pdf.PdfToolsActivity"
             android:exported="false"
             android:label="PDF araçları"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".translate.TranslateActivity"
+            android:exported="false"
+            android:label="Çeviri"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|navigation|uiMode|density"
             android:windowSoftInputMode="adjustResize" />
 
         <activity

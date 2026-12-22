@@ -23,6 +23,7 @@ import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.DarkMode
@@ -322,6 +323,13 @@ fun PdfViewer(doc: Doc, onBack: () -> Unit, onDocChanged: (Doc) -> Unit, onDelet
             com.ironkemal.caki.ui.MenuItem("Yer imleri", Icons.Default.Bookmarks) {
                 close()
                 controller.run { bookmarks = loadBookmarks(webView) }
+            }
+            com.ironkemal.caki.ui.MenuItem("Google ile çevir", Icons.Default.Translate) {
+                close()
+                controller.run("Açılamadı") {
+                    val work = if (isModified()) currentPdf(forceExport = true) else null
+                    ctx.startActivity(com.ironkemal.caki.translate.TranslateActivity.intent(ctx, doc, com.ironkemal.caki.FileKind.PDF, work))
+                }
             }
             com.ironkemal.caki.ui.MenuItem("PDF araçları", Icons.Default.Build) {
                 close()

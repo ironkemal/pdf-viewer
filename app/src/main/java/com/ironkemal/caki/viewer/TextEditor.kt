@@ -52,7 +52,7 @@ import kotlinx.coroutines.withContext
 import java.nio.charset.Charset
 
 /** Metin dosyası okuma: UTF-8 değilse Türkçe Windows kodlaması (1254) denenir. */
-private fun decode(bytes: ByteArray): Pair<String, Charset> {
+internal fun decode(bytes: ByteArray): Pair<String, Charset> {
     val utf8 = Charsets.UTF_8.newDecoder()
     return try {
         utf8.decode(java.nio.ByteBuffer.wrap(bytes)).toString().removePrefix("﻿") to Charsets.UTF_8

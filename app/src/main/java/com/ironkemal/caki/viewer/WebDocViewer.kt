@@ -6,6 +6,7 @@ import android.webkit.WebView
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
@@ -99,6 +100,10 @@ fun WebDocViewer(
             }
         },
         extraMenu = { close ->
+            if (com.ironkemal.caki.translate.TranslateSource.supports(kind)) MenuItem("Google ile çevir", Icons.Default.Translate) {
+                close()
+                ctx.startActivity(com.ironkemal.caki.translate.TranslateActivity.intent(ctx, doc, kind))
+            }
             MenuItem("PDF olarak kaydet", Icons.Default.PictureAsPdf) {
                 close()
                 controller.run("PDF oluşturulamadı") {

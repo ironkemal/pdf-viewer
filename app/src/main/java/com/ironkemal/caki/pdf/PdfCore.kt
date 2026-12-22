@@ -258,6 +258,17 @@ object PdfCore {
         st.getText(doc)
     }
 
+    /** Sayfa sayfa seçilebilir metin; paragraf aralarında boş satır. */
+    fun extractPages(file: File): List<String> = load(file).use { doc ->
+        val st = com.tom_roush.pdfbox.text.PDFTextStripper()
+        st.paragraphStart = "\n"
+        (1..doc.numberOfPages).map { n ->
+            st.startPage = n
+            st.endPage = n
+            try { st.getText(doc) } catch (_: Exception) { "" }
+        }
+    }
+
     /** PDF'i açılış şifresiyle korur (AES-128). */
     fun encrypt(src: File, out: File, userPassword: String, currentPassword: String? = null) {
         require(userPassword.length >= 4) { "Şifre en az 4 karakter olmalı" }

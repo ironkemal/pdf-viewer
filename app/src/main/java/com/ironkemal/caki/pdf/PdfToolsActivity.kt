@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.MergeType
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.ViewModule
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.AlertDialog
@@ -248,6 +249,7 @@ class PdfToolsActivity : FragmentActivity() {
                     add(Tool("watermark", "Filigran ekle", "Her sayfaya çapraz, soluk yazı (ör. KOPYA)", Icons.Default.WaterDrop))
                     add(Tool("ocr", "Metni tanı (taranmış PDF)", "Taranmış sayfalardaki yazıyı okur; aranabilir, kopyalanabilir PDF yapar", Icons.Default.DocumentScanner))
                     add(Tool("text", "Metni çıkar", "Tüm yazıyı kopyalanabilir metin olarak gösterir", Icons.Default.TextSnippet))
+                    add(Tool("translate", "Google ile çevir", "Almanca, İngilizce ve 50'den fazla dil; belge telefondan çıkmaz", Icons.Default.Translate))
                     add(Tool("compress", "Küçült", "Resimleri sıkıştırarak dosya boyutunu azalt", Icons.Default.Compress))
                     add(Tool("images", "Resimlere çevir (JPG)", "Her sayfa ayrı resim olarak kaydedilir", Icons.Default.Image))
                     if (src.wasEncrypted) add(Tool("unlock", "Şifreyi kaldır", "Şifresiz bir kopya kaydedilir", Icons.Default.LockOpen))
@@ -261,6 +263,8 @@ class PdfToolsActivity : FragmentActivity() {
                         modifier = Modifier.clickable {
                             when (t.id) {
                                 "organize" -> screen = "organize"
+                                "translate" -> startActivity(com.ironkemal.caki.translate.TranslateActivity.intent(
+                                    this@PdfToolsActivity, base, com.ironkemal.caki.FileKind.PDF, src.work))
                                 "merge" -> { organizeAdd = true; screen = "organize" }
                                 "split" -> runTool("Bölme") {
                                     val dir = PdfFiles.tempDir(this@PdfToolsActivity)

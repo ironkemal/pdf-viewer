@@ -54,10 +54,13 @@ object ContentSearch {
     }
 
     /** docx/odt içindeki XML'den yazıları çıkarır (paragraf sonlarında satır atlar). */
-    private fun xmlText(f: File, entry: String): String = ZipFile(f).use { z ->
+    internal fun xmlText(f: File, entry: String): String = ZipFile(f).use { z ->
         val e = z.getEntry(entry) ?: return ""
         val xml = z.getInputStream(e).bufferedReader().readText()
-        xml.replace(Regex("</(w:p|text:p|text:h)>"), "\n")
+        // Alan kodları, silinmiş (izlenen) yazı ve metin kutularının yedek kopyası görünen metin değildir
+        xml.replace(Regex("<(w:instrText|w:delText|mc:Fallback)\\b[^>]*>.*?</\\1>", RegexOption.DOT_MATCHES_ALL), "")
+            .replace(Regex("<w:br/>|<text:line-break/>"), " ")
+            .replace(Regex("</(w:p|text:p|text:h)>"), "\n")
             .replace(Regex("<w:tab/>|<text:tab/>"), " ")
             .replace(Regex("<[^>]+>"), "")
             .replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&apos;", "'").replace("&amp;", "&")

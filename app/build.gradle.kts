@@ -90,6 +90,10 @@ dependencies {
     // Belge tarayıcı: kenar algılama, köşe düzeltme, filtreler, çok sayfa, galeriden ekleme (Google Play hizmetleri)
     implementation("com.google.android.gms:play-services-mlkit-document-scanner:16.0.0-beta1")
 
+    // Cihaz içi belge çevirisi ve dil tanıma (dil paketleri ilk kullanımda iner)
+    implementation("com.google.mlkit:translate:17.0.3")
+    implementation("com.google.mlkit:language-id:17.0.6")
+
     // Uygulama içi güncelleme uyarısı (Play'de yeni sürüm varsa)
     implementation("com.google.android.play:app-update-ktx:2.1.0")
 
